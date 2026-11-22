@@ -2,6 +2,7 @@
 
 #include "NetworkManager.h"
 
+#include <cstdio>                                 // [TEMP] NETID diagnostic
 #include <cstring>                                // std::memset
 
 #include "INetworkable.h"
@@ -379,6 +380,12 @@ unsigned short NetworkManager::analyseObject(world::IObject* object, unsigned sh
         }
         // A PCO with no properties leaves its newly allocated descriptor unreleased.
     }
+    // [TEMP] [CHOSEN, not recovered] [RETIRE-WHEN: client-netid-collision] Mirrors the gdb hook on
+    // PR's analyseObject so every id assignment, including spawner-created destroyables after load,
+    // can be compared with PR's. Remove with the other NETID logs once the join works.
+    std::fprintf(stderr, "[TEMP][NETID] analyse netId=%u requested=%u template=%s\n",
+                 object->getNetworkable()->m_networkableId, netId,
+                 L::objectTemplate(object)->getName().c_str());
     return object->getNetworkable()->m_networkableId;
 }
 
