@@ -20,7 +20,8 @@ namespace {
 const int GEGrapplingHookContainerUpdateEvent = 61;
 
 // Requires a player currently riding a rope container. Preserve three separate
-// vehicle queries before the unbounded link lookup and interpolation.
+// vehicle queries before the link lookup (unbounded on the client, bounded on the server) and
+// interpolation.
 world::GrapplingHookRopeContainer* riddenRopeContainer(world::IPlayer* player)
 {
     if (!player->getVehicle())                                               // +0x48, first call
@@ -101,7 +102,11 @@ bool GrapplingHookContainerUpdateEvent::executeServer(int /*connectionId*/)
         return false;
 
     world::GrapplingHookRope* rope = container->m_rope;
-    world::RopeLink* segment = rope->m_ropeLinks[m_segmentIndex];             // unbounded
+    // [CHOSEN, not recovered] Retail indexes the client-supplied segment unbounded; an index past
+    // the rope's links reads out of bounds here and the relay crashes every client the same way.
+    if (static_cast<unsigned int>(m_segmentIndex) >= rope->m_ropeLinks.size())
+        return false;
+    world::RopeLink* segment = rope->m_ropeLinks[m_segmentIndex];
     container->m_segment = segment;
     container->m_segmentIndex = m_segmentIndex;
     container->m_segmentProgress = m_t;
