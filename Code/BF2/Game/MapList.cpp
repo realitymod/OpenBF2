@@ -319,7 +319,9 @@ bool MapList::checkIfValidEntry(const std::string& mapName, const std::string& g
     return true;
 }
 
-// Clamps map size to 0–64 and validates the entry before checking modification permission.
+// Clamps map size to 0–128 and validates the entry before checking modification permission.
+// [CHOSEN, not recovered] Retail clamps to 64. PR's server patches this clamp to 128 so its large
+// layers (gpm_*_128) load (prbf2_l64ded MapList::appendEntry, 0x418db8); insertEntry keeps 64 there.
 bool MapList::appendEntry(const std::string& name, const std::string& gameMode,
                           int mapSize, bool modifiableOverride)
 {
@@ -328,7 +330,7 @@ bool MapList::appendEntry(const std::string& name, const std::string& gameMode,
     {
         clamped = (short)mapSize;
         if (mapSize >= 65)
-            clamped = 64;
+            clamped = 128;
     }
 
     if (!checkIfValidEntry(name, gameMode))
