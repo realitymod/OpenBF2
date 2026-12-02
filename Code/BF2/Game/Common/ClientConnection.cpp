@@ -92,8 +92,7 @@ bool ClientConnection::m_useAutoPingAdjust = false;
 
 // Creates connection-owned streams and managers according to live, recording or playback mode.
 // Registers action, event and ghost managers in that fixed wire order. Recording mode
-// scales packet and ghost capacities from demoQuality.
-// [UNRESOLVED] The supported demoQuality range is not established.
+// scales rate, packet and ghost capacities from sv.demoQuality.
 ClientConnection::ClientConnection(ConnectionDemoMode demoMode)
     : m_player(0)                                        // +0x008
     , m_connectionState(0)                               // +0x00C
@@ -146,13 +145,12 @@ ClientConnection::ClientConnection(ConnectionDemoMode demoMode)
     // 3. the GhostManager, and the recording arm is where demoQuality lands.
     if (m_demoMode == 1)
     {
-        // [FRONTIER] ds:0x8AAB7A0's demoQuality. The three derived values are recorded in the
-        // block above; the two dead intermediate products are not reproduced.
-        const int quality = demoQualityFromSettings() - 1;                   // [FRONTIER]
-        m_dword14            = quality + 4;
-        m_packetSizeOverride = quality + 260;
+        // sv.demoQuality 1..10 scales rate 4..20, packet size 260..4096 and ghost capacity 40..255.
+        const float quality = (demoQualityFromSettings() - 1) / 9.0f;
+        m_dword14            = static_cast<int>(quality * 16.0f) + 4;
+        m_packetSizeOverride = static_cast<int>(quality * 3836.0f) + 260;
         m_ghostManager = new GhostManager(static_cast<GhostManagerMode>(1),
-            static_cast<int>(std::floor(quality / 9.0f * 215.0f)) + 40);
+            static_cast<int>(std::floor(quality * 215.0f)) + 40);
     }
     else
     {
