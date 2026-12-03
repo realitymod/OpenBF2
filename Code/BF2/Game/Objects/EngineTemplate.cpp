@@ -38,7 +38,7 @@ EngineTemplate::EngineTemplate()
     m_gearUp = 0.7f;                             // +0x3D4
     m_gearDown = 0.3f;                           // +0x3D8
     m_gearChangeTime = 1.0f;                     // +0x3DC
-    m_noPropellerEffectAtSpeed = 500.0f;         // +0x58C
+    m_noPropellerEffectAtSpeed = 100.0f;         // +0x58C
     m_heatIncrement = -1.0f;                     // +0x594
     m_coolingFactor = 0.0f;                      // +0x598
     m_heatBarType = 4;                           // +0x59C
