@@ -378,11 +378,11 @@ void Kit::handlePickup(IPlayer* player, IObject* obj)
     if (obj->getTemplate()->getClassID() != CID_SoldierTemplate)
         return;
 
-    // [CHOSEN, not recovered] Project Reality drops the updateUnlockStatus() call retail makes here:
-    // it crashes now and then on pickup, and PR does not use unlocks. The level is still stored,
-    // but the kit keeps its default parts.
     if (m_chosenUnlockLevel == -1 && player)
+    {
         m_chosenUnlockLevel = player->getChosenUnlockLevel(player->getKit(), player->getTeam());
+        updateUnlockStatus();
+    }
 
     giveSoldierKitItems(obj, player);
 
@@ -536,17 +536,17 @@ void Kit::initNetworkableComp()
 }
 
 // disableCachedObject - 0x8185880, 91 B. Going back into the object cache resets the unlock level
-// to -1, the ability to its template default and the geometry to the template's, then re-runs the
-// unlock decision so the recycled kit comes back as a virgin one.
-// This is why a kit handed out by the cache is never stale, and why the -1 the CreateKitEvent
-// carries holds for recycled kits too.
+// to -1, the ability to its template default and the geometry to the template's.
+// This is why the -1 the CreateKitEvent carries holds for recycled kits too.
+// [CHOSEN, not recovered] Retail then re-runs updateUnlockStatus() so the recycled kit comes back
+// with default parts. Project Reality's server drops that call: it crashes now and then, and PR does
+// not use unlocks. The next pickup still runs it.
 void Kit::disableCachedObject()
 {
     m_chosenUnlockLevel = -1;
     const KitTemplate* const objectTemplate = m_kitTemplate;                 // +0x184
     m_currentAbility = (objectTemplate->m_abilityRestoreRate != -1.0f) ? 1.0f : -1.0f;
     m_geomIndex = objectTemplate->m_defaultGeomIndex;
-    updateUnlockStatus();
     SimpleObject::disableCachedObject();
 }
 
