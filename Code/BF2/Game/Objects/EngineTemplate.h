@@ -92,7 +92,7 @@ protected:
                                                         // 60.0f, 0.7f, 0.3f, 1.0f and an int 1)
 
     // named from accessors
-    /* 0x58C */ float m_noPropellerEffectAtSpeed; // ctor 500.0
+    /* 0x58C */ float m_noPropellerEffectAtSpeed; // ctor 100.0
     /* 0x590 */ int  m_engineType;                // get/setEngineType; .con property `engineType`
     /* 0x594 */ float m_heatIncrement;            // ctor -1.0
     /* 0x598 */ float m_coolingFactor;            // ctor 0.0

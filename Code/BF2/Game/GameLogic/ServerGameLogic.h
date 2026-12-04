@@ -78,6 +78,11 @@ public:
     // exit half of toggleEntryPoint without its cooldown and without entering another vehicle.
     // Returns false when the player is not in a vehicle seat or the seat refuses the exit.
     bool exitVehicleForScript(world::IPlayer* player);
+    // [CHOSEN, not recovered] Project Reality's outright kill, for host.sgl_killPlayer. A kill of
+    // the player spawnPlayer is spawning (from a PlayerSpawn or PickupKit handler) runs once the
+    // spawn finishes, so the spawn never continues with a cleared soldier. Returns false when the
+    // player is already dead, and true for a held kill.
+    bool killPlayerForScript(world::IPlayer* player);
     // Returns whether a nearby kit was picked up; callers can issue a new kit on failure.
     bool pickUpClosestKit(world::IPlayer* player, world::IObject* soldier,
                           float radius);

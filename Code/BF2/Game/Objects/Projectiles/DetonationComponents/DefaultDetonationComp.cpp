@@ -476,7 +476,7 @@ void DefaultDetonationComp::detonate(IObject* source, int collisionType, Vec3 po
                          explosionMaterial);
 }
 
-// Counts down arming and poll timers, then checks tracked-target distance before nearby candidates.
+// Counts down the arming timers, then checks tracked-target distance before nearby candidates every tick.
 // The debug path explodes every tick without setting m_detonate. Radius sweeps schedule message 31
 // after the trigger delay, notify AI when present and latch the completed sweep.
 void DefaultDetonationComp::updateComponent(float seconds, unsigned int)
@@ -508,10 +508,11 @@ void DefaultDetonationComp::updateComponent(float seconds, unsigned int)
     if (m_timeUntilCanDetonate > 0.0f)
         m_timeUntilCanDetonate -= seconds;
 
-    m_pollTimer -= seconds;
-    if (m_pollTimer >= 0.0f)
-        return;
-
+    // [CHOSEN, not recovered] Project Reality's servers NOP retail's poll gate (Linux 0x61CF1E,
+    // Win 0x5B7EC5), so the target-distance and trigger-radius checks run every tick instead of
+    // every weapon-detonationTriggerFreq seconds. At 0.25 s an AA missile closing at 500 m/s skips
+    // the whole detonateDistanceToTarget sphere and flies through the aircraft. The timer is still
+    // reset, as in PR's binaries.
     m_pollTimer = *g_detonationPollInterval;
 
     if (m_template->getDetonateDistanceToTarget() > 0.0f)

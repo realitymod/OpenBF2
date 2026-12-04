@@ -1947,6 +1947,52 @@ bool ServerGameLogic::reSpawnPlayer(world::IPlayer* player)
     return GameLogic::killPlayer(player, false, false);             // the direct base call
 }
 
+namespace {
+
+// [CHOSEN, not recovered] The player spawnPlayer is spawning, and whether a script asked to kill
+// them meanwhile. See killPlayerForScript.
+world::IPlayer* s_spawningPlayer = 0;
+bool s_killAfterSpawn = false;
+
+// [CHOSEN, not recovered] Marks a spawn in progress and runs a held script kill once it ends.
+class ScriptKillHold
+{
+public:
+    ScriptKillHold(ServerGameLogic& logic, world::IPlayer* player)
+        : m_logic(logic), m_player(player)
+    {
+        s_spawningPlayer = player;
+        s_killAfterSpawn = false;
+    }
+
+    ~ScriptKillHold()
+    {
+        s_spawningPlayer = 0;
+        if (s_killAfterSpawn)
+        {
+            s_killAfterSpawn = false;
+            m_logic.killPlayer(m_player, true, true);
+        }
+    }
+
+private:
+    ServerGameLogic& m_logic;
+    world::IPlayer* m_player;
+};
+
+} // namespace
+
+// [CHOSEN, not recovered] See the header.
+bool ServerGameLogic::killPlayerForScript(world::IPlayer* player)
+{
+    if (player == s_spawningPlayer)
+    {
+        s_killAfterSpawn = true;
+        return true;
+    }
+    return killPlayer(player, true, true);
+}
+
 // Spawns the player's soldier and kit for an active round. The team/kit key selects both.
 // Missing soldier skins fall back to us_light_soldier. An explicit transform takes precedence
 // over the local-camera override and the spawn point; the invalid-position sentinel refuses spawn.
@@ -2092,6 +2138,9 @@ void ServerGameLogic::spawnPlayer(world::IPlayer* playerArg, std::pair<Vec3, Vec
 
     body->setName(objectName);
     player->setFreeCameraEnabled(false);                                  // +0xAC
+    // [CHOSEN, not recovered] Python kills from the PlayerSpawn and PickupKit handlers below wait
+    // until this spawn returns; addSquadLeaderSpawnPoint reads the soldier unchecked.
+    ScriptKillHold scriptKillHold(*this, player);
     game->enterVehicle(player, body, true);                               // IGame +0xA4
     player->setIsAlive(true);                                             // +0x68  alive AT last
 

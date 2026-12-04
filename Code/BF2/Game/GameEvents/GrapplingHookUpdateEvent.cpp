@@ -24,7 +24,8 @@ const float ROPE_VECTOR_SCALE = 1000.0f;
 
 // The particle vector at rope +0x14C is source-level typed now. Its 44-byte element stride is
 // attested independently by RopeParticle::RopeParticle (ELF 0x81A6220) and by the LEA sequence in
-// both execute arms below. Indexing remains deliberately unbounded, exactly as shipped.
+// both execute arms below. The client arm indexes unbounded, exactly as shipped; the server arm
+// bounds the index.
 } // namespace
 
 // The only constructor. createEvent's inlined copy (0x805E870) is nine zero stores covering every
@@ -86,7 +87,11 @@ bool GrapplingHookUpdateEvent::executeServer(int /*connectionId*/)
 
     world::GrapplingHookRope* rope = static_cast<world::GrapplingHookRope*>(
         io::networkManager->getObject(m_ropeNetId));
-    world::RopeParticle& segment = rope->m_particles[m_segmentIndex];          // unbounded
+    // [CHOSEN, not recovered] Retail indexes the client-supplied particle unbounded; an index past
+    // the rope's particles writes out of bounds here and the relay crashes every client the same way.
+    if (m_segmentIndex >= rope->m_particles.size())
+        return false;
+    world::RopeParticle& segment = rope->m_particles[m_segmentIndex];
     segment.m_previousPosition = m_end;                                        // +0x0C first
     segment.m_position = m_start;                                              // +0x00 second
     segment.m_eventFlag = m_flag28;                                            // +0x29 last

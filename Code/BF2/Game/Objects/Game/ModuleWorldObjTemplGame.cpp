@@ -342,6 +342,10 @@ struct GameTemplateConsoleAccess
         return static_cast<GrapplingHookRopeTemplate*>(
             getActiveTemplate(CID_GrapplingHookRopeTemplate));
     }
+    static float getMaxRopeLength() { return grapplingHookRope()->m_maxRopeLength; }
+    static void setMaxRopeLength(float v) { grapplingHookRope()->m_maxRopeLength = v; }
+    static int getNumberOfLinks() { return grapplingHookRope()->m_numberOfLinks; }
+    static void setNumberOfLinks(int v) { grapplingHookRope()->m_numberOfLinks = v; }
     static float getThrowStrength() { return grapplingHookRope()->m_throwStrength; }
     static void setThrowStrength(float v) { grapplingHookRope()->m_throwStrength = v; }
     static float getUpThrowBoost() { return grapplingHookRope()->m_upThrowBoost; }
@@ -596,6 +600,12 @@ struct GameTemplateConsoleAccess
     {
         playerControlObject()->m_targetObjectTypesToWatch.insert(type);
     }
+    // Seat numbering dispatches through the template's virtual pcoId, pcoFlags and pcoPosId slots.
+    static int getPcoId() { return playerControlObject()->getPcoId(); }
+    static void setPcoId(int value) { playerControlObject()->setPcoId(value); }
+    static int getPcoFlags() { return static_cast<int>(playerControlObject()->getPcoFlags()); }
+    static void setPcoFlags(int value) { playerControlObject()->setPcoFlags(value); }
+    static void addPcoPosId(int value) { playerControlObject()->addPcoPosId(value); }
     // Seat name and rotation limits dispatch through the template's own accessors, matching retail's
     // virtual seat-component set/get pair (dedicated PE executors 0x4B27B0 / 0x4B34A0 / 0x4B3670).
     static std::string getSeatParent() { return playerControlObject()->getSeatParent(); }
@@ -1022,6 +1032,20 @@ BF2_CONSOLE_METHOD_1_ACTIVE(addTargetObjectTypeToWatch,
                             GameTemplateConsoleAccess::addTargetObjectTypeToWatch,
                             getActiveTemplate(CID_PlayerControlObjectTemplate) != 0,
                             int, kObjTemplGameConsoleTag)
+
+// Authored seat ids: F1..F8 select pcoId 0..7, and addPcoPosId lists the seats a position may
+// switch to. Unset ids are numbered by postInitPcoId.
+BF2_CONSOLE_PROPERTY_FN(pcoId, int,
+                        getActiveTemplate(CID_PlayerControlObjectTemplate) != 0,
+                        GameTemplateConsoleAccess::getPcoId(),
+                        GameTemplateConsoleAccess::setPcoId, kObjTemplGameConsoleTag)
+BF2_CONSOLE_PROPERTY_FN(pcoFlags, int,
+                        getActiveTemplate(CID_PlayerControlObjectTemplate) != 0,
+                        GameTemplateConsoleAccess::getPcoFlags(),
+                        GameTemplateConsoleAccess::setPcoFlags, kObjTemplGameConsoleTag)
+BF2_CONSOLE_METHOD_1_ACTIVE(addPcoPosId, GameTemplateConsoleAccess::addPcoPosId,
+                            getActiveTemplate(CID_PlayerControlObjectTemplate) != 0,
+                            int, kObjTemplGameConsoleTag)
 BF2_CONSOLE_PROPERTY_FN(seatParent, std::string,
                         getActiveTemplate(CID_PlayerControlObjectTemplate) != 0,
                         GameTemplateConsoleAccess::getSeatParent(),
@@ -1038,6 +1062,16 @@ BF2_CONSOLE_PROPERTY_FN(seatRightRotationLimit, float,
 // Grappling-rope simulation constants. Retail registers each as a float->float ObjectTemplate
 // property gated on the active GrapplingHookRopeTemplate (CID 40013; PE gate 0x4BC4A0, executor
 // field writes at PE +0x244..+0x290 and +0x294). The values drive the recovered rope simulation.
+// PR sets these as setMaxRopeLength / setNumberOfLinks. Unbound, a server rope keeps the 28-link
+// default while clients build PR's 26, and a broadcast attach index can overrun their link vector.
+BF2_CONSOLE_PROPERTY_FN(MaxRopeLength, float,
+                        getActiveTemplate(CID_GrapplingHookRopeTemplate) != 0,
+                        GameTemplateConsoleAccess::getMaxRopeLength(),
+                        GameTemplateConsoleAccess::setMaxRopeLength, kObjTemplGameConsoleTag)
+BF2_CONSOLE_PROPERTY_FN(NumberOfLinks, int,
+                        getActiveTemplate(CID_GrapplingHookRopeTemplate) != 0,
+                        GameTemplateConsoleAccess::getNumberOfLinks(),
+                        GameTemplateConsoleAccess::setNumberOfLinks, kObjTemplGameConsoleTag)
 BF2_CONSOLE_PROPERTY_FN(throwStrength, float,
                         getActiveTemplate(CID_GrapplingHookRopeTemplate) != 0,
                         GameTemplateConsoleAccess::getThrowStrength(),

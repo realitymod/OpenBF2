@@ -1938,8 +1938,9 @@ PyObject* sgl_resetSquads(PyObject*, PyObject*)
 // [CHOSEN, not recovered] Project Reality's admin and rule kills; not a retail host method.
 // host.sgl_killPlayer(playerId) kills the player outright, as the console suicide does but without
 // its PlayerKilled event: the player leaves any vehicle, ladder or zipline, cannot be revived, and
-// PlayerDeath fires. Returns False when the player is already dead. Raises RuntimeError for an
-// unknown player.
+// PlayerDeath fires. A kill requested while the player is being spawned runs once the spawn
+// finishes. Returns False when the player is already dead. Raises RuntimeError for an unknown
+// player.
 PyObject* sgl_killPlayer(PyObject*, PyObject* args)
 {
     int playerId;
@@ -1953,7 +1954,8 @@ PyObject* sgl_killPlayer(PyObject*, PyObject* args)
         return 0;
     }
 
-    return PyInt_FromLong(gameLogic->killPlayer(player, true, true) ? 1 : 0);
+    return PyInt_FromLong(
+        static_cast<ServerGameLogic*>(gameLogic)->killPlayerForScript(player) ? 1 : 0);
 }
 
 // [CHOSEN, not recovered] Project Reality's forced vehicle exit; not a retail host method.
