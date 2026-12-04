@@ -1704,14 +1704,22 @@ void Player::setCallForMedic(bool state)
 
 // Look up kit in the unlock map selected by slot, returning zero for a missing entry.
 // slot indexes from m_unlockMaps[1], not [0], and must be within the available map range.
+// [CHOSEN, not recovered] Project Reality's server always returns 0: PR does not use unlocks.
+// Its client was not checked, so the client image keeps the lookup.
 int Player::getChosenUnlockLevel(int kit, int slot) const
 {
+#if DEDICATED
+    (void)kit;
+    (void)slot;
+    return 0;
+#else
     const std::map<int,int>& m = m_unlockMaps[1 + slot];     // base +0x284 = element 1
 
     std::map<int,int>::const_iterator it = m.find(kit);
     if (it == m.end())
         return 0;
     return it->second;
+#endif
 }
 
 float Player::getBlurValue() const
