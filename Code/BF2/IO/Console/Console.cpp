@@ -431,9 +431,15 @@ int OldConsole::handleCommand(const std::string& cmd, std::string& result, Acces
     if (line.empty())
         return 1;
 
-    // [CHOSEN] `rem` handling here. The real function has a full keyword table.
-    if (line.find("rem ", 0) == 0 || line == "rem")
-        return 1;
+    // A line whose first whitespace-delimited word is "rem", in any case, is a comment. "rem----"
+    // is one word, so it is not a comment and falls through to command lookup.
+    {
+        std::istringstream firstWord(line);
+        std::string word;
+        firstWord >> word;
+        if (compareIgnoreCase(word, "rem") == 0)
+            return 1;
+    }
 
     // After "return" every remaining line of the script is accepted unexecuted, block keywords included.
     if (m_currentLevel && m_currentLevel->m_returned)
