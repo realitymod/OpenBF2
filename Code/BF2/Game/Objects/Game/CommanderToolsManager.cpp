@@ -463,8 +463,9 @@ void CommanderToolsManager::handleSatelliteEvent(int playerId)
 
 void CommanderToolsManager::handleDropVehicleEvent(const Vec3& position, int team)
 {
+    // [CHOSEN, not recovered] Project Reality's server cuts retail's 59.9 s cooldown to 2 s.
     const double now = g_system->getExactTime();
-    if (now - m_lastDropVehicleTimes[team] < 59.900002)
+    if (now - m_lastDropVehicleTimes[team] < 2.0)
         return;
 
     m_lastDropVehicleTimes[team] = now;

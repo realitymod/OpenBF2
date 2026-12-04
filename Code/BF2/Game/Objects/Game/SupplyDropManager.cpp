@@ -74,8 +74,9 @@ bool SupplyDropManager::requestSupplyDrop(unsigned char team, Vec2& where)
     if (index > 1)
         return false;
 
+    // [CHOSEN, not recovered] Project Reality's server cuts retail's 59.9 s cooldown to 5 s.
     const float now = static_cast<float>(g_system->getExactTime());
-    if (now - m_lastDropTimes[index] < 59.900002f)
+    if (now - m_lastDropTimes[index] < 5.0f)
         return false;
 
     m_lastDropTimes[index] = now;
