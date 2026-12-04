@@ -1068,12 +1068,17 @@ PyObject* object_pco_getPcoId(PyObject*, PyObject* args)
 }
 
 // Returns an owned reference to the object's cached Python wrapper, preserving identity.
-// Null objects or wrapping failures return a new reference to None. The token is weak.
+// Null or destroyed objects and wrapping failures return a new reference to None. The token is weak.
 // The original ownership handoff remains late: class-call or token-attribute failure
 // can release the token twice after PyCObject has taken ownership.
+//
+// [CHOSEN, not recovered] Retail and PR's server wrap destroyed objects too. Object::destroy has
+// already run PythonComp::destroy, which drops the cached wrapper's reference but leaves the
+// component attached, so the fast path could hand Python a freed instance. Python then frees it
+// a second time.
 PyObject* wrapObject(world::IObject* obj)
 {
-    if (!obj)
+    if (!obj || obj->isObjectDestroyed())
     {
         Py_INCREF(Py_None);
         return Py_None;
