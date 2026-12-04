@@ -3748,7 +3748,8 @@ bool ServerGameLogic::pickUpClosestKit(world::IPlayer* player, world::IObject* s
     return true;
 }
 
-// Creates and broadcasts the selected team's kit, then creates its pickup.
+// Creates and broadcasts an unarmed kit for a player whose team has the selected kit, then creates
+// its pickup.
 // Requires a registered KitTemplate and successful object creation; the existing
 // failure paths do not guard every null result.
 void ServerGameLogic::getNewKit(world::IPlayer* player)
@@ -3764,7 +3765,10 @@ void ServerGameLogic::getNewKit(world::IPlayer* player)
         return;
     }
 
-    world::IObjectTemplate* const templ = world::objectTemplateManager->getTemplate(it->second);   // +0x24
+    // [CHOSEN, not recovered] Project Reality's server creates global_unarmed here instead of the
+    // selected kit, so a revive with no kit nearby is unarmed.
+    world::IObjectTemplate* const templ =
+        world::objectTemplateManager->getTemplate(std::string("global_unarmed"));   // +0x24
     world::KitTemplate* const kitTemplate =
         static_cast<world::KitTemplate*>(templ->queryImplementation(world::CID_KitTemplate));   // templ unchecked
     if (!kitTemplate)
