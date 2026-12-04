@@ -342,10 +342,10 @@ int main()
     }
     {
         ConsoleObject* slots = find("numReservedSlots");
-        check(set(find("maxPlayers"), "16").empty(), "maxPlayers set for the reserved-slot cap");
+        check(set(find("maxPlayers"), "16").empty(), "maxPlayers set below the reserved-slot count");
         check(set(slots, "-3").empty() && get(slots) == "0", "reserved slots floor at 0");
-        check(set(slots, "10").empty() && get(slots) == "4",
-              "reserved slots cap at a quarter of maxPlayers");
+        check(set(slots, "10").empty() && get(slots) == "10",
+              "reserved slots are not capped at a quarter of maxPlayers, as on PR's server");
         check(set(slots, "2").empty() && get(slots) == "2", "an in-range reserved-slot count is kept");
     }
 

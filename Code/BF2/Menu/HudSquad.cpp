@@ -34,9 +34,10 @@ namespace hud {
 namespace {
 // PE8673E0 constructs this TU's 27 strings at A1E380; destructor87C0C0.
 // BF2HudManager has a separate identically initialized array at A212A8.
+// [CHOSEN, not recovered] Alpha and Gamma become Project Reality's Alfa and Golf, as in PR's binaries.
 const std::string defaultSquadNames[27] = {
-    "Unassigned", "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot",
-    "Gamma", "Hotel", "India", "Juliet", "Kilo", "Lima", "Mike", "November",
+    "Unassigned", "Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot",
+    "Golf", "Hotel", "India", "Juliet", "Kilo", "Lima", "Mike", "November",
     "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor",
     "Whiskey", "Xray", "Yankee", "Zulu"
 };

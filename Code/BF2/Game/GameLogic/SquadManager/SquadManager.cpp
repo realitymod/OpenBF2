@@ -50,14 +50,16 @@ IBase* SquadManager::create(unsigned int iid, IBase* outer)
 }
 
 // Default squad names. Entry zero is Unassigned; the constructor uses the first
-// ten entries. Preserve Gamma, the spelling used by the original game.
+// ten entries.
 namespace {
 
-// [CHOSEN] Static text table replaces runtime string initialization while retaining names, including Gamma.
+// [CHOSEN] Static text table replaces runtime string initialization while retaining names.
+// [CHOSEN, not recovered] Retail's Alpha and Gamma become Project Reality's NATO spellings Alfa and
+// Golf, as in PR's server.
 const char* const kSquadNames[27] =
 {
-    "Unassigned", "Alpha",  "Bravo",   "Charlie", "Delta",   "Echo",    "Foxtrot",
-    "Gamma",      "Hotel",  "India",   "Juliet",  "Kilo",    "Lima",    "Mike",
+    "Unassigned", "Alfa",   "Bravo",   "Charlie", "Delta",   "Echo",    "Foxtrot",
+    "Golf",       "Hotel",  "India",   "Juliet",  "Kilo",    "Lima",    "Mike",
     "November",   "Oscar",  "Papa",    "Quebec",  "Romeo",   "Sierra",  "Tango",
     "Uniform",    "Victor", "Whiskey", "Xray",    "Yankee",  "Zulu"
 };

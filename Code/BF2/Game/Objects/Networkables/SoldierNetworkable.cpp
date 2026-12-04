@@ -636,25 +636,21 @@ bool SoldierNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineData* /
 
     // pose / requestedPose - two separate ifs on the same bit, each the inlined BitStream.inl:59
     // ranged write with bounds 0..4 (three bits; the house width loop).
+    // [CHOSEN, not recovered] Project Reality's server sends pose, weapon zoom, weapon state and item
+    // index through a patched BitStream::writeUnsigned that writes the upper bound for an
+    // out-of-range value instead of failing. requestedPose and the ladder id stay inlined there and
+    // keep the retail error.
     if (mask & 0x20)
     {
-        const unsigned int pose = static_cast<unsigned int>(rec->pose);
+        unsigned int pose = static_cast<unsigned int>(rec->pose);
         if (pose > 4)
-        {
-            stream.setError(4);
-            Debug(DEBUGTYPE_7, "IO/BitStream.inl", 59, "")
-                << "(fatal error) Value out of bounds val: " << static_cast<int>(pose)
-                << " lower " << 0 << " upper: " << 4;
-        }
-        else
-        {
-            unsigned int bits = 0;
-            do
-                ++bits;
-            while ((1u << bits) - 1 < 5);
-            unsigned int scratch = pose;
-            stream.writeBits(&scratch, bits);
-        }
+            pose = 4;
+        unsigned int bits = 0;
+        do
+            ++bits;
+        while ((1u << bits) - 1 < 5);
+        unsigned int scratch = pose;
+        stream.writeBits(&scratch, bits);
     }
     if (mask & 0x20)
     {
@@ -779,42 +775,26 @@ bool SoldierNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineData* /
 
         // weapon zoom/state - unconditional ranged writes
         {
-            const unsigned int weaponZoom = static_cast<unsigned int>(rec->weaponZoom);
+            unsigned int weaponZoom = static_cast<unsigned int>(rec->weaponZoom);
             if (weaponZoom > 3)
-            {
-                stream.setError(4);
-                Debug(DEBUGTYPE_7, "IO/BitStream.inl", 59, "")
-                    << "(fatal error) Value out of bounds val: " << static_cast<int>(weaponZoom)
-                    << " lower " << 0 << " upper: " << 3;
-            }
-            else
-            {
-                unsigned int bits = 0;
-                do
-                    ++bits;
-                while ((1u << bits) - 1 < 4);              // -> 3 bits, the house rounding
-                unsigned int scratch = weaponZoom;
-                stream.writeBits(&scratch, bits);
-            }
+                weaponZoom = 3;                            // PR's clamp, see pose
+            unsigned int bits = 0;
+            do
+                ++bits;
+            while ((1u << bits) - 1 < 4);                  // -> 3 bits, the house rounding
+            unsigned int scratch = weaponZoom;
+            stream.writeBits(&scratch, bits);
         }
         {
-            const unsigned int weaponState = static_cast<unsigned int>(rec->weaponState);
+            unsigned int weaponState = static_cast<unsigned int>(rec->weaponState);
             if (weaponState > 1)
-            {
-                stream.setError(4);
-                Debug(DEBUGTYPE_7, "IO/BitStream.inl", 59, "")
-                    << "(fatal error) Value out of bounds val: " << static_cast<int>(weaponState)
-                    << " lower " << 0 << " upper: " << 1;
-            }
-            else
-            {
-                unsigned int bits = 0;
-                do
-                    ++bits;
-                while ((1u << bits) - 1 < 2);              // -> 2 bits
-                unsigned int scratch = weaponState;
-                stream.writeBits(&scratch, bits);
-            }
+                weaponState = 1;                           // PR's clamp, see pose
+            unsigned int bits = 0;
+            do
+                ++bits;
+            while ((1u << bits) - 1 < 2);                  // -> 2 bits
+            unsigned int scratch = weaponState;
+            stream.writeBits(&scratch, bits);
         }
 
         // the three unconditional flags
@@ -901,27 +881,19 @@ bool SoldierNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineData* /
             static_cast<const world::SoldierTemplate*>(soldier->getTemplate())->getInventorySize();
         if (mask & 0x1000)
         {
-            const unsigned int value = static_cast<unsigned int>(rec->itemIndex + 1);
+            unsigned int value = static_cast<unsigned int>(rec->itemIndex + 1);
             const unsigned int upper = static_cast<unsigned int>(inventorySize + 1);
             if (value > upper)
+                value = upper;                             // PR's clamp, see pose
+            unsigned int bits = 0;
+            if (inventorySize != -2)
             {
-                stream.setError(4);
-                Debug(DEBUGTYPE_7, "IO/BitStream.inl", 59, "")
-                    << "(fatal error) Value out of bounds val: " << static_cast<int>(value)
-                    << " lower " << 0 << " upper: " << static_cast<int>(upper);
+                do
+                    ++bits;
+                while (static_cast<unsigned int>(inventorySize + 2) > (1u << bits) - 1);
             }
-            else
-            {
-                unsigned int bits = 0;
-                if (inventorySize != -2)
-                {
-                    do
-                        ++bits;
-                    while (static_cast<unsigned int>(inventorySize + 2) > (1u << bits) - 1);
-                }
-                unsigned int scratch = value;
-                stream.writeBits(&scratch, bits);
-            }
+            unsigned int scratch = value;
+            stream.writeBits(&scratch, bits);
         }
 
         if (mask & 0x2000)

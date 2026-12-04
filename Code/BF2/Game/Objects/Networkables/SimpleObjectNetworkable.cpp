@@ -385,13 +385,12 @@ unsigned int bitsToHold(unsigned int n)
     return bits;
 }
 
-void rangedOutOfBounds(io::BitStream& stream, int value, int lower, int upper)
+// [CHOSEN, not recovered] Retail fails on an out-of-range value. Project Reality's server patches
+// BitStream::writeUnsigned to write the upper bound instead.
+void writeUpperBound(io::BitStream& stream, int lower, int upper)
 {
-    stream.setError(4);
-    Debug(DEBUGTYPE_7, "IO/BitStream.inl", 59, "")
-        << "(fatal error) Value out of bounds val: " << value
-        << " lower " << lower
-        << " upper: " << upper;
+    unsigned int out = static_cast<unsigned int>(upper - lower);
+    stream.writeBits(&out, bitsToHold(out + 1));
 }
 } // namespace
 
@@ -549,7 +548,7 @@ bool SimpleObjectNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineDa
             }
             else
             {
-                rangedOutOfBounds(stream, value, lower, upper);
+                writeUpperBound(stream, lower, upper);
             }
         }
     }
@@ -585,7 +584,7 @@ bool SimpleObjectNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineDa
                 }
                 else
                 {
-                    rangedOutOfBounds(stream, value, 0, 7);
+                    writeUpperBound(stream, 0, 7);
                 }
             }
         }
@@ -604,7 +603,7 @@ bool SimpleObjectNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineDa
                     }
                     else
                     {
-                        rangedOutOfBounds(stream, value, 0, 8);
+                        writeUpperBound(stream, 0, 8);
                     }
                 }
             }
@@ -618,7 +617,7 @@ bool SimpleObjectNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineDa
                 }
                 else
                 {
-                    rangedOutOfBounds(stream, value, 0, 15);
+                    writeUpperBound(stream, 0, 15);
                 }
             }
             if (stateMask & 0x40000)

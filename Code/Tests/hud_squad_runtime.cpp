@@ -406,7 +406,7 @@ int main() {
     players.byId.clear();players.squadByRank.clear();players.squadByScore.clear();players.teamByScore.clear();players.teamByRank.clear();
     }
     trace.clear();squad->m_renameVisible=true;check(squad->setCreateMode(false)&&trace=="FC"&&!squad->m_renameVisible&&!prepared,"disable mode closes create and rename");
-    trace.clear();check(squad->setCreateMode(true)&&trace=="FC6N7F"&&flag6&&flag7&&editText=="Alpha"&&squad->m_createVisible,"enable mode name and flags in order");
+    trace.clear();check(squad->setCreateMode(true)&&trace=="FC6N7F"&&flag6&&flag7&&editText=="Alfa"&&squad->m_createVisible,"enable mode name and flags in order");
     check(std::string(squad->m_createTag)=="1","actual copied create tag");
     squad->m_createLocked=true;const char* old=squad->m_createTag;squad->refreshCreateTag(false);
     check(old==squad->m_createTag&&squad->m_createLocked,"same tag preserves pointer and false reset preserves lock");
@@ -416,7 +416,7 @@ int main() {
     check(messages.back()=="HUD_HUD_SQUAD_COMMANDER_MUST_RESIGN","commander warning key");
     players.occupied=1;players.squads.clear();check(squad->getAvailableSquadName(2,1)=="Bravo","colliding default name recursively advances");
     check(players.squads==std::vector<int>({0,1,0,1,2,3,4,5,6,7,8,9}),"recursive name search repeats full squad walk");
-    players.occupied=-1;check(squad->getAvailableSquadName(2,7)=="Gamma","retail Gamma label");
+    players.occupied=-1;check(squad->getAvailableSquadName(2,7)=="Golf","PR Golf label");
     before=players.queries;squad->m_squadId=0;squad->leaveAndReinvite();check(players.queries==before+1,"leave helper queries before zero-squad guard");
     squad->~HudSquad();before=players.queries;events.postEvent(ECHud,9,nullptr,0);check(players.queries==before,"destructor unregisters listener");
     check(!first.releases&&!second.releases&&members->m_columnCount==15,"destructor retains texture and data owners");

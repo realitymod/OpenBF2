@@ -56,9 +56,10 @@ namespace dice { namespace hfe { namespace hud {
 namespace {
 // PE869FE0 constructs this TU's 27 strings at A212A8; destructor87C390.
 // HudSquad has its own identically initialized array at A1E380.
+// [CHOSEN, not recovered] Alpha and Gamma become Project Reality's Alfa and Golf, as in PR's binaries.
 const std::string defaultSquadNames[27] = {
-    "Unassigned", "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot",
-    "Gamma", "Hotel", "India", "Juliet", "Kilo", "Lima", "Mike", "November",
+    "Unassigned", "Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot",
+    "Golf", "Hotel", "India", "Juliet", "Kilo", "Lima", "Mike", "November",
     "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor",
     "Whiskey", "Xray", "Yankee", "Zulu"
 };

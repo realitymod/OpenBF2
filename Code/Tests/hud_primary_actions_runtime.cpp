@@ -105,7 +105,7 @@ int main() {
     check(hud->mode==15&&current.notice=="vehicledrop_in_use","missing commander follows busy drop path");
     players.local=&player;hud->createSquad("Named");
     check(squads.calls==1&&squads.lastTeam==2&&squads.lastSquad==1&&squads.lastId==3&&squads.name=="Named","create invokes setSquadName with first empty squad and supplied name");
-    hud->createSquad("");check(squads.calls==2&&squads.name=="Alpha","empty squad name uses the main HUD's retail default array");
+    hud->createSquad("");check(squads.calls==2&&squads.name=="Alfa","empty squad name uses the main HUD's default array");
     player.commanderFlag=true;hud->createSquad("ignored");check(squads.calls==2,"commander cannot create a squad");
     player.commanderFlag=false;players.local=nullptr;hud->createSquad("ignored");check(squads.calls==2,"missing local player cannot create a squad");
     std::puts("Running done and order actions");
