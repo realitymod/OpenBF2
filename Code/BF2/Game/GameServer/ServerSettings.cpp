@@ -669,8 +669,9 @@ std::string ServerSettings::setNoVehicles(bool value)
     return getEmptyString();
 }
 
-// Clamps reserved slots to zero through one quarter of max players.
-// The repeated getMaxPlayers call is observable and must remain.
+// Clamps reserved slots to zero or more.
+// [CHOSEN, not recovered] Retail also caps them at one quarter of max players; Project Reality's
+// server removes that cap.
 std::string ServerSettings::setNumReservedSlots(int value)
 {
     IGameServer* server = 0;
@@ -683,9 +684,6 @@ std::string ServerSettings::setNumReservedSlots(int value)
     int wanted = value;
     if (value < 0)
         wanted = 0;
-
-    if (wanted > getMaxPlayers() / 4)
-        wanted = getMaxPlayers() / 4;                   // second call, as shipped
 
     m_numReservedSlots = wanted;                        // +0xFC
     return getEmptyString();
