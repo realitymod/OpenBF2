@@ -206,7 +206,7 @@ int main() {
     player.squad=0;squad.m_squadId=0;players.count=0;squad.m_createVisible=true;trace.clear();squad.finishSquadCreate();check(trace=="PgsFC"&&!squad.m_createVisible,"active create reads discarded edit text, submits, then closes");
     players.local=nullptr;trace.clear();squad.finishSquadCreate();check(trace=="PgsFC","missing player still submits and closes create");
     players.local=&player;int beforeTeamReads=player.teamReads;trace.clear();squad.finishSquadCreate();
-    check(player.teamReads==beforeTeamReads+2&&editText=="Alpha"&&trace.substr(trace.size()-5)=="NgsFC","inactive create repeats player team then copies default name before submission");
+    check(player.teamReads==beforeTeamReads+2&&editText=="Alfa"&&trace.substr(trace.size()-5)=="NgsFC","inactive create repeats player team then copies default name before submission");
     hud->m_field138=nullptr;destroyFilterHud(hud);hudManager=nullptr;
     std::printf("HUD game filter: %d/%d checks passed\n",checks-failures,checks);return failures?1:0;
 }
