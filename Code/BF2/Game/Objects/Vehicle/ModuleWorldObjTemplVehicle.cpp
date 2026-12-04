@@ -235,9 +235,9 @@ void objTemplSetGearChangeTime(float value)
     VehicleTemplateConsoleAccess::setGearChangeTime(activeEngine(), value);
 }
 
-// [CHOSEN, not recovered] Clamps to 1..5 as PR's engine does (prbf2_l64ded's numberOfGears
-// executor). The gear count sizes EngineNetworkable's gear field, so an unclamped count above 5
-// desyncs PR clients; nva_apc_btr60 authors 12.
+// Retail clamps to 1..5: ELF ConsoleClass60::executeObjectMethod (0xA5D350), PE 0x51CA40. The
+// gear count sizes EngineNetworkable's gear field, so an unclamped count above 5 desyncs retail
+// clients.
 void objTemplSetNumberOfGears(int value)
 {
     if (value <= 0)
@@ -317,7 +317,7 @@ BF2_CONSOLE_FIELD(fixAxisSpring, bool, activeSpring(), m_fixAxisSpring, kObjTemp
 // objects that consume them: getGearRatio walks curveB over g / numberOfGears, getCurrentRatio =
 // 3.5 * differential / gearRatio, getTorque = curveA(x) * torque). Plain field stores - the
 // retail 17-byte setters are one-dword writes, the RotationalBundle precedent - except
-// numberOfGears, which clamps as PR does (objTemplSetNumberOfGears).
+// numberOfGears, whose retail setter clamps (objTemplSetNumberOfGears).
 BF2_CONSOLE_PROPERTY_FN(numberOfGears, int, activeEngine() != 0,
                         activeEngine()->m_numberOfGears, objTemplSetNumberOfGears,
                         kObjTemplVehicleConsoleTag)
