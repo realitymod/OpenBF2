@@ -534,7 +534,43 @@ _PyInt_FromDev(PY_LONG_LONG v)
 #endif
 
 
-#if defined _MSC_VER && _MSC_VER >= 1400
+#if defined _MSC_VER && _MSC_VER >= 1900
+/* OpenBF2: the Universal CRT does not export __pioinfo. Ask it for the OS handle instead, with a
+ * thread-local no-op invalid parameter handler so a bad fd does not raise the CRT's assertion
+ * (the approach of Python 3.5's _Py_BEGIN_SUPPRESS_IPH).
+ */
+#define _NHANDLE_           (64 * 32)
+#define _NO_CONSOLE_FILENO (intptr_t)-2
+
+static void __cdecl
+_PyVerify_fd_ignore_parameter(const wchar_t *expression, const wchar_t *function,
+                              const wchar_t *file, unsigned int line, uintptr_t reserved)
+{
+}
+
+int
+_PyVerify_fd(int fd)
+{
+    _invalid_parameter_handler previous =
+        _set_thread_local_invalid_parameter_handler(_PyVerify_fd_ignore_parameter);
+    intptr_t handle = _get_osfhandle(fd);
+    _set_thread_local_invalid_parameter_handler(previous);
+    if (handle != (intptr_t)-1)
+        return 1;
+    errno = EBADF;
+    return 0;
+}
+
+static int
+_PyVerify_fd_dup2(int fd1, int fd2)
+{
+    if (!_PyVerify_fd(fd1))
+        return 0;
+    if (fd2 == _NO_CONSOLE_FILENO)
+        return 0;
+    return (unsigned)fd2 < _NHANDLE_;
+}
+#elif defined _MSC_VER && _MSC_VER >= 1400
 /* Microsoft CRT in VS2005 and higher will verify that a filehandle is
  * valid and raise an assertion if it isn't.
  * Normally, an invalid fd is likely to be a C program error and therefore
