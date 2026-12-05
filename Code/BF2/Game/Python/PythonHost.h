@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include <Python.h>                      // External/python-embedded/py-src-2.3.4 — PyObject is in every signature
+#include <Python.h>                      // External/python-embedded/py-src-2.7.18 — PyObject is in every signature
 #include "../IEventListener.h"           // EventCategory, EventNode, IEventListener
 
 namespace dice {

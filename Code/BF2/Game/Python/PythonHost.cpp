@@ -2572,8 +2572,11 @@ bool PythonHost::initialize(bool minimal)
     if (!modDir.empty() && modDir.compare("mods/bf2") != 0)
         extra = "'" + modDir + "/python' , ";            // omitted for a stock bf2 server
 
+    // [CHOSEN, not recovered] Retail replaces sys.path, starting with 'pylib-2.3.4.zip'. The bundled
+    // interpreter's own entries (its stdlib zip and lib-dynload, set before Py_Initialize by
+    // External/python-embedded/dice_getpath.c) are kept in front of the content directories.
     const std::string script =
-        std::string("import sys\nsys.path = [ 'pylib-2.3.4.zip', '") + "python" + "' , "
+        std::string("import sys\nsys.path = sys.path + [ '") + "python" + "' , "
         + extra + "'mods/bf2/python' , 'admin' ]";
     PyRun_SimpleString(const_cast<char*>(script.c_str()));
 

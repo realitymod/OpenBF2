@@ -2657,7 +2657,7 @@ PyObject* sgl_sendPythonEvent(PyObject*, PyObject* args)
         return 0;
 
     int values[PythonCommandEvent::MaxArgs] = { 0, 0, 0, 0 };
-    const int count = PyTuple_Size(valuesTuple);
+    const int count = static_cast<int>(PyTuple_Size(valuesTuple));  // Py_ssize_t is 64-bit on x64
     for (int i = 0; i < count; ++i)
     {
         PyObject* const item = PyTuple_GetItem(valuesTuple, i);

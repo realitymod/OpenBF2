@@ -394,9 +394,7 @@ function(bf2_editor_link_common target)
     set_target_properties("${target}" PROPERTIES LINKER_LANGUAGE CXX WIN32_EXECUTABLE TRUE)
     bf2_editor_configure("${target}")
     bf2_editor_output("${target}")
-    if(EXISTS "${BF2_DICE_PY_LIB}")
-        target_link_libraries("${target}" PRIVATE "${BF2_DICE_PY_LIB}")
-    endif()
+    target_link_libraries("${target}" PRIVATE dice_py)
     target_link_libraries("${target}" PRIVATE ${bf2_editor_system_libs})
     add_dependencies("${target}" bf2_novint_imports)
     target_link_libraries("${target}" PRIVATE "${BF2_NOVINT_IMPORT_LIB}")
@@ -415,18 +413,11 @@ target_link_options(bf2_editor PRIVATE
     /DEBUG
     /SUBSYSTEM:WINDOWS
     /ENTRY:wWinMainCRTStartup
-    /NODEFAULTLIB:python23.lib
+    /NODEFAULTLIB:python27.lib
     "/MAP:${BF2_EDITOR_OUTPUT_DIR}/BF2Editor.map"
     /IGNORE:4006,4088,4098
 )
-if(EXISTS "${BF2_DICE_PY_DLL}")
-    add_custom_command(TARGET bf2_editor POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "${BF2_DICE_PY_DLL}" "${BF2_EDITOR_OUTPUT_DIR}/dice_py.dll"
-        COMMENT "Staging dice_py.dll beside BF2Editor.exe"
-        VERBATIM
-    )
-endif()
+dice_py_stage(bf2_editor)
 # The client objects import NovintHFX.dll; bf2_client stages the original the same way. Reading
 # the game directory is all this does.
 if(EXISTS "${BF2_GAME_DIR}/NovintHFX.dll")
@@ -487,7 +478,7 @@ target_link_options(bf2_editor_linkcheck PRIVATE
     /DEBUG
     /SUBSYSTEM:WINDOWS
     /ENTRY:wWinMainCRTStartup
-    /NODEFAULTLIB:python23.lib
+    /NODEFAULTLIB:python27.lib
 )
 
 # ---- Engine-free checks -------------------------------------------------------------------------

@@ -7,7 +7,7 @@
 #ifndef GAME_PYTHON_PYTHONCOMP_H     // [INFERRED] guard style
 #define GAME_PYTHON_PYTHONCOMP_H
 
-#include <Python.h>                          // External/python-embedded/py-src-2.3.4 - PyObject
+#include <Python.h>                          // External/python-embedded/py-src-2.7.18 - PyObject
 #include "../Objects/IObjectComponent.h"
 
 namespace dice {

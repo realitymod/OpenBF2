@@ -38,8 +38,9 @@ diagnostic artifact and report the exact paths a run exercised.
 - Your own Battlefield 2 1.50 installation for runtime content and reference binaries.
   Compiling an archive or running engine-free checks does not require game content.
 
-The C++ build uses C++14 and MSVC permissive mode. Python 2.3.4 is built from the vendored
-source into `dice_py`; a system Python installation does not replace it.
+The C++ build uses C++14 and MSVC permissive mode. Python 2.7.18 is built from the vendored
+source into `dice_py` by CMake ([Embedded Python](#embedded-python)); a system Python
+installation is neither needed nor used.
 
 The batch helpers enter the MSVC environment through `Code\Build\vsdevcmd.cmd`, which
 resolves `VsDevCmd.bat` from the `BF2_VSDEVCMD` environment variable (its full path) or,
@@ -57,45 +58,32 @@ cmake --preset msvc-x86 -B out/build/local-x86
 cmake --build out/build/local-x86 --target bf2_recovered bf2_run_checks
 ```
 
-For the dedicated executable, build and check the matching Python runtime, then configure
-again so CMake sees the DLL and installs its staging rule:
+For the dedicated executable:
 
 ```powershell
-cmd /c Code\Build\python\build_python.cmd x86
 cmake --preset msvc-x86 -B out/build/local-x86 -DBF2_GAME_DIR="D:/Games/Battlefield 2"
 cmake --build out/build/local-x86 --target bf2_w32ded
 ```
 
-Replace the example game path with your installation. The default Python outputs are
-`Code/BF2/External/python-embedded/OBJ/python/release/dice_py.lib` and `dice_py.dll`.
-CMake stages the DLL beside the executable.
+Replace the example game path with your installation. The build compiles `dice_py` and stages
+the Python runtime beside the executable.
 
 ## Windows x64
 
 Use a separate **x64** Visual Studio developer terminal and build directory:
 
 ```powershell
-cmd /c Code\Build\python\build_python.cmd x64
 cmake --preset msvc-x64 -B out/build/local-x64 -DBF2_GAME_DIR="D:/Games/Battlefield 2"
 cmake --build out/build/local-x64 --target bf2_w64ded
 ```
 
-The x64 Python pair defaults to
-`Code/BF2/External/python-embedded/OBJ/python/x64/release/`. Never reuse the x86 import
-library or DLL. This target is a native dedicated-server port; its object layouts do
-not validate retail x86 offsets.
-
-For isolated Python builds, set `BF2_PYTHON_OUT` before calling `build_python.cmd`, then
-configure CMake with `-DBF2_DICE_PY_LIB=<output>/dice_py.lib` and
-`-DBF2_DICE_PY_DLL=<output>/dice_py.dll`. Use an architecture-specific absolute output
-path and remove the environment override after the build. The helper defaults to x86
-when no architecture argument is supplied and also runs its interpreter check.
+This target is a native dedicated-server port; its object layouts do not validate retail x86
+offsets.
 
 ## Linux and WSL
 
 Use Linux x86-64 with CMake 3.21 or newer, Ninja, GCC or Clang, ncurses development headers
-(`libncurses-dev` on Debian) and the system Python 2.7 (`libpython2.7-dev`; Ubuntu 22.04 and
-Debian 11 are the last releases that ship it). From the repository root:
+(`libncurses-dev` on Debian). From the repository root:
 
 ```bash
 cmake --preset linux-x64 -B ~/bf2-linux-local -DBF2_GAME_DIR="/path/to/Battlefield 2"
@@ -105,17 +93,35 @@ cmake --build ~/bf2-linux-local --target bf2
 Under WSL, keep the build directory in the Linux filesystem. The Linux-only preset is
 available when CMake itself runs on Linux.
 
-`[CHOSEN, not recovered]` The Linux server embeds the system's stock Python 2.7 (`libpython2.7`)
-instead of retail's 2.3.4, so Project Reality's 2.7 scripts run unchanged. The engine compiles
-against the 2.7 headers on Linux and the vendored 2.3.4 headers on Windows. Stock 2.7 has a
-64-bit `Py_ssize_t` and exports `Py_InitModule4_64`, so Project Reality's prebuilt
-`libdice_py.so` and its extension modules do not load; the system's standard library and
-extension modules replace them. Project Reality's `_realitycore` is compiled into the engine
-(`Code/BF2/External/realitycore`).
+With `-DBUILD_TESTING=ON`, `ctest -R dice_py` runs the bundled interpreter's runtime check
+(`Code/Tests/dice_py_runtime_check.cpp`).
 
 `BF2_LINUX_STATIC_RUNTIME` defaults to `ON`, linking libstdc++ and libgcc statically.
 glibc and the other system dependencies remain dynamic. Pass
 `-DBF2_LINUX_STATIC_RUNTIME=OFF` if you need dynamic compiler runtimes instead.
+
+## Embedded Python
+
+`[CHOSEN, not recovered]` Every image embeds CPython 2.7.18, built from
+`Code/BF2/External/python-embedded/py-src-2.7.18` by that directory's `CMakeLists.txt`, instead
+of retail's 2.3.4, so Project Reality's 2.7 scripts run unchanged and no platform needs an
+installed Python. Building an executable target builds and stages its runtime:
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Interpreter | `dice_py.dll` beside the executable | `bin/amd-64/libdice_py.so` |
+| Standard library | `bin/win32/pylib-2.7.18.zip` (`win64` on x64) | `bin/amd-64/pylib-2.7.18.zip` |
+| Extension modules | `bin/win32/lib-dynload/*.pyd` | `bin/amd-64/lib-dynload/*.so` |
+
+`dice_py` locates the zip and `lib-dynload` from its own file, so the working directory may be
+the game folder. `PythonHost::initialize` appends the content directories (`python`, the mod's
+`python`, `mods/bf2/python`, `admin`) after those entries. Content that replaces `sys.path`, as
+Project Reality's `python/bf2/__init__.py` does, must keep them.
+
+On x64 the stock 64-bit `Py_ssize_t` applies, so Project Reality's prebuilt `dice_py` and
+extension modules do not load. `_realitycore` is compiled into the engine
+(`Code/BF2/External/realitycore`). The module set and local changes are listed in
+[python-embedded/README.md](../Code/BF2/External/python-embedded/README.md).
 
 ## Client and plugins
 
