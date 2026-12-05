@@ -70,6 +70,13 @@ static long main_thread;
 #undef HAVE_CLOCK
 #endif /* MS_WINDOWS && !defined(__BORLANDC__) */
 
+#if defined(_MSC_VER) && _MSC_VER >= 1900
+/* OpenBF2: the Universal CRT declares only the underscore names. */
+#define timezone _timezone
+#define tzname _tzname
+#define daylight _daylight
+#endif
+
 #if defined(PYOS_OS2)
 #define INCL_DOS
 #define INCL_ERRORS
