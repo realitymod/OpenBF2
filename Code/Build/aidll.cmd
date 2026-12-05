@@ -63,9 +63,9 @@ rem Retire when the engine recovers memory::bf_malloc and the Memory DLL: at tha
 rem allocate through the engine heap and this comment becomes the record of an interim.
 rem ---------------------------------------------------------------------------
 
-rem The CPython 2.3.4 and zlib include roots, identical to build.cmd's. Harmless for the TUs that
+rem The CPython 2.7.18 and zlib include roots, identical to build.cmd's. Harmless for the TUs that
 rem include neither, and required by whatever engine TU the DLL manifest grows into.
-set PYINC=/I"%ROOT%\External\python-embedded\py-src-2.3.4\Include" /I"%ROOT%\External\python-embedded\py-src-2.3.4\PC"
+set PYINC=/I"%ROOT%\External\python-embedded\py-src-2.7.18\Include" /I"%ROOT%\External\python-embedded\py-src-2.7.18\PC"
 set ZIPINC=/I"%ROOT%\External\zlib-1.2.3" /I"%ROOT%\External\zlib-1.2.3\contrib\minizip"
 
 rem /DDEDICATED=1 + /FI Core\BuildConfig.h - THE IMAGE DEFINE. AIDLL_w32ded.dll is a SERVER-side
@@ -246,7 +246,7 @@ rem manifest is incomplete: its unresolved-external list is the work list, exact
 rem is for the exe. Compare symbol SETS between runs, not totals (AGENTS.md).
 rem ===========================================================================
 echo [2/4] strict link - the gap report
-link /nologo /DLL /MACHINE:X86 /NODEFAULTLIB:python23.lib ^
+link /nologo /DLL /MACHINE:X86 /NODEFAULTLIB:python27.lib ^
      /OUT:"%OUT%\AIDLL_w32ded_strict.dll" ^
      /DEF:"%ABI%\AIDLL_w32ded.def" ^
      /IMPLIB:"%OUT%\AIDLL_w32ded_strict.lib" ^
@@ -273,7 +273,7 @@ rem /BASE:0x10000000 matches the shipped image's preferred base. Cosmetic under 
 rem address diff against AIDLL_w32ded.dll.i64 readable, which is chunk 12's whole job.
 rem ===========================================================================
 echo [3/4] /FORCE link - the loadable image
-link /nologo /DLL /MACHINE:X86 /FORCE /DEBUG /INCREMENTAL:NO /BASE:0x10000000 /NODEFAULTLIB:python23.lib ^
+link /nologo /DLL /MACHINE:X86 /FORCE /DEBUG /INCREMENTAL:NO /BASE:0x10000000 /NODEFAULTLIB:python27.lib ^
      /OUT:"%BIN%\AIDLL_w32ded.dll" ^
      /DEF:"%ABI%\AIDLL_w32ded.def" ^
      /PDB:"%BIN%\AIDLL_w32ded.pdb" ^

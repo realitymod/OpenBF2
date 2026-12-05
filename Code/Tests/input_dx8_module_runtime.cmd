@@ -7,7 +7,7 @@ if not defined BF2_TEST_OPT set "BF2_TEST_OPT=/O2"
 if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\input_module_publication_20260906\client_o2"
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
 set "TASK_ROOT=%~dp0..\BF2"
-set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=%BF2_TEST_DEDICATED% /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\zlib-1.2.3\contrib\minizip" /I"%TASK_ROOT%\External\zlib-1.2.3" /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\PC" %BF2_TEST_OPT%"
+set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=%BF2_TEST_DEDICATED% /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\zlib-1.2.3\contrib\minizip" /I"%TASK_ROOT%\External\zlib-1.2.3" /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\PC" %BF2_TEST_OPT%"
 set "TASK_SOURCES=Core\ModuleRegistry"
 set "TASK_LIBS=user32.lib"
 if "%BF2_TEST_DEDICATED%"=="0" (

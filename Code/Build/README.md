@@ -6,7 +6,7 @@ Regression fixtures live in [Code/Tests](../Tests).
 
 | Entry point | Purpose |
 | --- | --- |
-| `python/build_python.cmd [x86|x64]` | Build and check the Windows embedded Python library. |
+| `python/build_python.cmd [x86|x64]` | Build the bundled Python (`dice_py` and its runtime) into `External/python-embedded/OBJ/python/` for the batch scripts. |
 | `build.cmd` | Compile the engine and produce diagnostic link reports. |
 | `ship.cmd` | Build an optimized dedicated-server package. |
 | `renddx9.cmd`, `swiffplayer.cmd`, `bf2audio.cmd`, `textureatlasbuilder.cmd` | Build client plugins; `native` selects the rebuilt host ABI. |

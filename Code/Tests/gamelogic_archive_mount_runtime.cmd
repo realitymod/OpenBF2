@@ -17,7 +17,7 @@ if errorlevel 1 ( type "%TESTOUT%\compile.log" & exit /b 1 )
 
 if exist "%TESTOUT%\runtime.exe" del /q "%TESTOUT%\runtime.exe"
 pushd "%~1"
-link /nologo /FORCE /INCREMENTAL:NO /DEBUG /SUBSYSTEM:CONSOLE /NODEFAULTLIB:python23.lib ^
+link /nologo /FORCE /INCREMENTAL:NO /DEBUG /SUBSYSTEM:CONSOLE /NODEFAULTLIB:python27.lib ^
  /IGNORE:4006,4088,4098 /OUT:"%TESTOUT%\runtime.exe" /PDB:"%TESTOUT%\runtime.pdb" ^
  "%TESTOUT%\runtime.obj" @CMakeFiles\bf2_client.dir\objects1.rsp ^
  "%TASK_ROOT%\Code\BF2\External\python-embedded\OBJ\python\release\dice_py.lib" ^

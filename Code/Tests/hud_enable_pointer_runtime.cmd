@@ -7,7 +7,7 @@ if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\hud_pointer_final_
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
 type nul >"%BF2_BUILD_OUT%\compile.log"
 if not defined BF2_TEST_OPT set "BF2_TEST_OPT=/O2"
-set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\PC" %BF2_TEST_OPT%"
+set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\PC" %BF2_TEST_OPT%"
 set "TASK_OBJECTS="
 for %%F in (Menu\BF2HudManager Menu\BF2HudManagerPointer Menu\HudAmmo Menu\HudBlinker Menu\Ref2System Core\ClassManager Core\EventManager Core\StringUtil Core\System Core\Debug External\BFMeme\Data External\BFMeme\Object External\BFMeme\TypeDescriptor External\BFMeme\System External\BFMeme\Stream External\BFMeme\OStream External\BFMeme\Node External\BFMeme\Pointer Math\Vec3 Math\Mat4) do (
   for %%D in ("%BF2_BUILD_OUT%\%%F.obj") do if not exist "%%~dpD" mkdir "%%~dpD"

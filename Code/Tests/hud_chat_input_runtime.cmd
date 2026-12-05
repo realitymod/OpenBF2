@@ -5,7 +5,7 @@ call "%~dp0..\Build\vsdevcmd.cmd" x86
 set "TASK_ROOT=%~dp0..\BF2"
 if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\bf_edit_data_20260906\hud_runtime_v2"
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
-set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Od /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\PC" %HUD_CHAT_INPUT_EXTRA_FLAGS%"
+set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Od /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\PC" %HUD_CHAT_INPUT_EXTRA_FLAGS%"
 set "TASK_SOURCES=Menu\BF2HudManager Menu\BF2HudManagerChatInput Menu\BF2HudManagerState Menu\HudBlinker Menu\HudInformationAdapter Menu\Ref2System Menu\BfEditData Menu\BfEditNode External\BFMeme\Data External\BFMeme\Node External\BFMeme\Object External\BFMeme\TypeDescriptor External\BFMeme\System External\BFMeme\Stream External\BFMeme\OStream Core\StringUtil Core\Debug Core\EventManager Scene\Object\PlayerManager Game\Objects\IPlayer Game\Objects\Fx\PersistentExplosionEffectManager"
 type nul >"%BF2_BUILD_OUT%\compile.log"
 for %%F in (%TASK_SOURCES%) do (

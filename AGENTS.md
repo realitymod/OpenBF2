@@ -253,8 +253,9 @@ GCC/Clang through the `linux-x64` preset; from this Windows checkout use the WSL
 agent-owned build directory outside `/mnt/d`:
 
 ```bash
-cmake --preset linux-x64 -B ~/bf2-linux-<agent>      # needs cmake, ninja, g++, libncurses-dev
-cmake --build ~/bf2-linux-<agent> --target bf2 dice_py_check
+cmake --preset linux-x64 -B ~/bf2-linux-<agent> -DBUILD_TESTING=ON   # needs cmake, ninja, g++, libncurses-dev
+cmake --build ~/bf2-linux-<agent> --target bf2 dice_py_runtime_check
+ctest --test-dir ~/bf2-linux-<agent> -R dice_py
 ```
 
 A change to a shared header must keep all three toolchains green: the MSVC gates above, the

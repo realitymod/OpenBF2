@@ -8,7 +8,7 @@ set "TASK_ROOT=%~dp0..\.."
 if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\obj_hud_voip_20260915"
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
 if not defined BF2_FIXTURE_OPT set "BF2_FIXTURE_OPT=/Od"
-set "PYINC=/DPy_NO_ENABLE_SHARED /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.3.4\Include /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.3.4\PC"
+set "PYINC=/DPy_NO_ENABLE_SHARED /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.7.18\Include /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.7.18\PC"
 set "TASK_FLAGS=/nologo /c /MD /std:c++14 /permissive /EHsc %BF2_FIXTURE_OPT% /Z7 /Gy /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DDEDICATED=0 %PYINC%"
 set "TASK_OBJECTS="
 for %%S in (Object TypeDescriptor Node System NamedObjectRegistry Data IntData FloatData Quad Stream OStream Effect ColorEffect EffectNode Style TransformNode ObjectList ObjectCollection) do (

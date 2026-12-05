@@ -13,12 +13,22 @@
 #   dice_py_runtime     all three
 #
 # dice_py_stage(<target>) copies the runtime next to an executable and, on Linux, sets its rpath.
+#
+# Also configurable on its own (Code/Build/python/build_python.cmd does this for the batch
+# harnesses); DICE_PY_OUT then selects the output directory.
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    cmake_minimum_required(VERSION 3.21)
+    project(dice_py LANGUAGES C CXX)
+endif()
 
 set(DICE_PY_SRC "${CMAKE_CURRENT_SOURCE_DIR}/py-src-2.7.18")
 get_filename_component(DICE_PY_BF2_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(DICE_PY_SQLITE "${DICE_PY_BF2_ROOT}/External/sqlite-3.46.1")
 set(DICE_PY_BUILDCONFIG_H "${DICE_PY_BF2_ROOT}/Core/BuildConfig.h")
-set(DICE_PY_OUT "${CMAKE_BINARY_DIR}/dice_py")
+if(NOT DEFINED DICE_PY_OUT)
+    set(DICE_PY_OUT "${CMAKE_BINARY_DIR}/dice_py")
+endif()
 set(DICE_PY_STDLIB_ZIP "${DICE_PY_OUT}/pylib-2.7.18.zip")
 
 if(WIN32)
@@ -319,8 +329,10 @@ set_target_properties(dice_py_runtime PROPERTIES FOLDER "BF2/dice_py")
 #   Windows: <dir>/dice_py.dll, <dir>/bin/<arch>/pylib-2.7.18.zip, <dir>/bin/<arch>/lib-dynload/
 #   Linux:   <dir>/bin/amd-64/{libdice_py.so, pylib-2.7.18.zip, lib-dynload/}
 # -------------------------------------------------------------------------------------------------
-set(DICE_PY_ARCH_DIR "${DICE_PY_ARCH_DIR}" PARENT_SCOPE)
-set(DICE_PY_INCLUDE_DIRS "${DICE_PY_INCLUDE_DIRS}" PARENT_SCOPE)
+if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set(DICE_PY_ARCH_DIR "${DICE_PY_ARCH_DIR}" PARENT_SCOPE)
+    set(DICE_PY_INCLUDE_DIRS "${DICE_PY_INCLUDE_DIRS}" PARENT_SCOPE)
+endif()
 set(dice_py_module_files "")
 foreach(target IN LISTS dice_py_module_targets)
     list(APPEND dice_py_module_files "$<TARGET_FILE:${target}>")

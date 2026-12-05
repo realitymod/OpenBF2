@@ -6,7 +6,7 @@ set "TASK_ROOT=%~dp0..\BF2"
 if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\hud_pointer_finish_20260906\input_o2"
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
 if not defined BF2_TEST_OPT set "BF2_TEST_OPT=/O2"
-set "TASK_FLAGS=/nologo %BF2_TEST_OPT% /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\PC""
+set "TASK_FLAGS=/nologo %BF2_TEST_OPT% /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\PC""
 set "TASK_SOURCES=Menu\BF2HudManager Menu\BF2HudManagerInput Menu\HudBlinker Menu\Ref2System External\BFMeme\Node External\BFMeme\Object External\BFMeme\TypeDescriptor External\BFMeme\System External\BFMeme\Stream External\BFMeme\OStream External\BFMeme\Pointer External\BFMeme\DynamicIndexPointer External\BFMeme\EventQueue Math\Mat4 Math\Vec3 Core\StringUtil Core\Debug"
 type nul >"%BF2_BUILD_OUT%\compile.log"
 for %%F in (%TASK_SOURCES%) do (

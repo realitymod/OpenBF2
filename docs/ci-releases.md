@@ -14,14 +14,13 @@ it does not recover or change engine behavior, ABI, protocols, or file formats.
 
 | Runner | Configuration | Targets and checks |
 | --- | --- | --- |
-| Windows 2022, MSVC x86 | `msvc-x86` / `Reconstruction` | Python interpreter check; `bf2_run_checks`; `bf2_editor_run_checks`; `bf2_w32ded`; `bf2_aidll`; `bf2_client` and plugins; `bf2_editor` and plugins |
-| Windows 2022, MSVC x64 | `msvc-x64` / `Release` | Python interpreter check; strict `bf2_w64ded` link |
-| Ubuntu 22.04, GCC x64 | `linux-x64` / `RelWithDebInfo` | Strict `bf2` link; `dice_py_check_run` |
+| Windows 2022, MSVC x86 | `msvc-x86` / `Reconstruction` | `bf2_run_checks`; `bf2_editor_run_checks`; `bf2_w32ded`; `bf2_aidll`; `bf2_client` and plugins; `bf2_editor` and plugins |
+| Windows 2022, MSVC x64 | `msvc-x64` / `Release` | Strict `bf2_w64ded` link |
+| Ubuntu 22.04, GCC x64 | `linux-x64` / `RelWithDebInfo` | Strict `bf2` link; `ctest -R dice_py` |
 
-Windows builds initialize MSVC through the repository's `vsdevcmd.cmd`. They build
-Python into an architecture-specific output directory before CMake configuration,
-then pass its DLL/import-library paths explicitly. Linux installs CMake, Ninja,
-GCC and ncurses headers and builds Python through CMake. No game installation,
+Windows builds initialize MSVC through the repository's `vsdevcmd.cmd`. Linux installs
+CMake, Ninja, GCC and ncurses headers. Both build the bundled Python (`dice_py`, its
+extension modules and standard-library zip) as part of each executable target. No game installation,
 retail binaries or legacy DirectX SDK are required for compilation.
 
 Each hosted job has its own checkout. Client/plugin and editor builds run sequentially
@@ -46,11 +45,13 @@ retail companions are excluded.
 
 | ZIP filename | Runtime contents |
 | --- | --- |
-| `openbf2-windows-x86-server-diagnostic.zip` | `bf2_w32ded.exe`, `dice_py.dll`, `AIDLL_w32ded.dll` |
-| `openbf2-windows-x86-client-diagnostic.zip` | `BF2.exe`, `dice_py.dll`, `RendDX9.dll`, `SwiffPlayer.dll`, `BF2Audio.dll`, `TextureAtlasBuilder.dll` |
-| `openbf2-windows-x86-editor-diagnostic.zip` | `BF2Editor.exe`, `dice_py.dll`, editor `RendDX9.dll` and `TextureAtlasBuilder.dll` |
-| `openbf2-windows-x64-server.zip` | `bf2_w64ded.exe`, `dice_py.dll` |
-| `openbf2-linux-x64-server.zip` | `bf2`, `libdice_py.so` |
+| `openbf2-windows-x86-server-diagnostic.zip` | `bf2_w32ded.exe`, `dice_py.dll`, `bin/win32/`, `AIDLL_w32ded.dll` |
+| `openbf2-windows-x86-client-diagnostic.zip` | `BF2.exe`, `dice_py.dll`, `bin/win32/`, `RendDX9.dll`, `SwiffPlayer.dll`, `BF2Audio.dll`, `TextureAtlasBuilder.dll` |
+| `openbf2-windows-x86-editor-diagnostic.zip` | `BF2Editor.exe`, `dice_py.dll`, `bin/win32/`, editor `RendDX9.dll` and `TextureAtlasBuilder.dll` |
+| `openbf2-windows-x64-server.zip` | `bf2_w64ded.exe`, `dice_py.dll`, `bin/win64/` |
+| `openbf2-linux-x64-server.zip` | `bf2`, `bin/amd-64/` (including `libdice_py.so`) |
+
+`bin/<arch>/` holds `pylib-2.7.18.zip` and the extension modules in `lib-dynload/`.
 
 Every ZIP has a matching `.zip.sha256` checksum written with LF line endings on all
 platforms, so Linux `sha256sum --check` can verify Windows-built packages too.

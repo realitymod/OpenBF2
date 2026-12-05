@@ -19,7 +19,7 @@ if errorlevel 1 exit /b 1
 set "OUT=%MANAGEROUT%\%ARCH%"
 if not exist "%OUT%" mkdir "%OUT%"
 set FLAGS=/nologo /c /MD /O2 /Gy /Gw /Zc:inline /std:c++14 /permissive /EHsc /DDEDICATED=1 /FI"%SRC%\Core\BuildConfig.h" /I"%SRC%"
-set FLAGS=%FLAGS% /I"%SRC%\External\python-embedded\py-src-2.3.4\Include" /I"%SRC%\External\python-embedded\py-src-2.3.4\PC" /I"%SRC%\External\zlib-1.2.3" /I"%SRC%\External\zlib-1.2.3\contrib\minizip"
+set FLAGS=%FLAGS% /I"%SRC%\External\python-embedded\py-src-2.7.18\Include" /I"%SRC%\External\python-embedded\py-src-2.7.18\PC" /I"%SRC%\External\zlib-1.2.3" /I"%SRC%\External\zlib-1.2.3\contrib\minizip"
 if "%ARCH%"=="x64" set FLAGS=%FLAGS% /we4244 /we4267 /we4311 /we4312
 type nul > "%OUT%\compile.log"
 type nul > "%OUT%\objects.rsp"
@@ -38,7 +38,7 @@ if errorlevel 1 ( type "%OUT%\compile.log" & exit /b 1 )
 echo "%OUT%\module_bodies.obj">> "%OUT%\objects.rsp"
 cl %FLAGS% /Fo"%OUT%\fixture.obj" "%~dp0w64_console_manager_runtime.cpp" >> "%OUT%\compile.log" 2>&1
 if errorlevel 1 ( type "%OUT%\compile.log" & exit /b 1 )
-link /nologo /OPT:REF /OPT:ICF /MACHINE:%ARCH% /NODEFAULTLIB:python23.lib /OUT:"%OUT%\manager_runtime.exe" "%OUT%\fixture.obj" @"%OUT%\objects.rsp" > "%OUT%\link.log" 2>&1
+link /nologo /OPT:REF /OPT:ICF /MACHINE:%ARCH% /NODEFAULTLIB:python27.lib /OUT:"%OUT%\manager_runtime.exe" "%OUT%\fixture.obj" @"%OUT%\objects.rsp" > "%OUT%\link.log" 2>&1
 if errorlevel 1 ( echo Link failed; see "%OUT%\link.log" & exit /b 1 )
 "%OUT%\manager_runtime.exe" > "%OUT%\runtime.log" 2>&1
 set "RESULT=%errorlevel%"

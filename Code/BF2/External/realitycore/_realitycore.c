@@ -24,15 +24,6 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-/* OpenBF2: the 2.3.4 headers predate both. A 32-bit Py_ssize_t also matches PR's prebuilt 2.7. */
-#if PY_VERSION_HEX < 0x02050000
-typedef int Py_ssize_t;
-#endif
-#ifndef Py_RETURN_TRUE
-#define Py_RETURN_TRUE return Py_INCREF(Py_True), Py_True
-#define Py_RETURN_FALSE return Py_INCREF(Py_False), Py_False
-#endif
-
 /* ANSI C doesn't support fmin/fmax */
 /* OpenBF2: MSVC 2013 added them to math.h. */
 #if defined(_MSC_VER) && _MSC_VER < 1800

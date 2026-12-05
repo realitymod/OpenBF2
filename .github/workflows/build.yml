@@ -20,7 +20,6 @@ jobs:
           - arch: x64
             server: bf2_w64ded
     env:
-      BF2_PYTHON_OUT: ${{ github.workspace }}/out/ci-python/${{ matrix.arch }}
       CMAKE_BUILD_PARALLEL_LEVEL: 2
     defaults:
       run:
@@ -32,14 +31,11 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Build and check the embedded Python runtime
-        run: call Code\Build\python\build_python.cmd ${{ matrix.arch }}
-
       - name: Configure
         run: |
           call Code\Build\vsdevcmd.cmd ${{ matrix.arch }}
           if errorlevel 1 exit /b 1
-          cmake --preset msvc-${{ matrix.arch }} -B out/build/ci-${{ matrix.arch }} -DBF2_GAME_DIR:PATH="%GITHUB_WORKSPACE%/out/no-game-content" -DBF2_DICE_PY_LIB:FILEPATH="%BF2_PYTHON_OUT%/dice_py.lib" -DBF2_DICE_PY_DLL:FILEPATH="%BF2_PYTHON_OUT%/dice_py.dll"
+          cmake --preset msvc-${{ matrix.arch }} -B out/build/ci-${{ matrix.arch }} -DBF2_GAME_DIR:PATH="%GITHUB_WORKSPACE%/out/no-game-content"
 
       - name: Run x86 engine and editor framework checks
         if: matrix.arch == 'x86'
@@ -91,7 +87,6 @@ jobs:
         with:
           name: diagnostics-windows-${{ matrix.arch }}
           path: |
-            out/ci-python/**/*.log
             out/build/ci-${{ matrix.arch }}/CMakeFiles/CMakeConfigureLog.yaml
             out/build/ci-${{ matrix.arch }}/Testing/Temporary/*.log
             out/build/ci-${{ matrix.arch }}/editor_renddx9/**/*.log
@@ -118,10 +113,13 @@ jobs:
           sudo apt-get install --no-install-recommends -y cmake ninja-build g++ libncurses-dev
 
       - name: Configure
-        run: cmake --preset linux-x64 -B out/build/ci-linux-x64 -DBF2_GAME_DIR:PATH="$GITHUB_WORKSPACE/out/no-game-content"
+        run: cmake --preset linux-x64 -B out/build/ci-linux-x64 -DBF2_GAME_DIR:PATH="$GITHUB_WORKSPACE/out/no-game-content" -DBUILD_TESTING=ON
 
-      - name: Build the dedicated server and check the Python runtime
-        run: cmake --build out/build/ci-linux-x64 --target bf2 dice_py_check_run
+      - name: Build the dedicated server and the Python runtime check
+        run: cmake --build out/build/ci-linux-x64 --target bf2 dice_py_runtime_check
+
+      - name: Check the bundled Python runtime
+        run: ctest --test-dir out/build/ci-linux-x64 -R dice_py --output-on-failure
 
       - name: Package Linux binaries
         run: python3 Code/Build/package_release.py --platform linux-x64 --build-dir out/build/ci-linux-x64 --output-dir out/packages --revision "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"

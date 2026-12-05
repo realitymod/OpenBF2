@@ -6,7 +6,7 @@ set "TASK_ROOT=%~dp0..\.."
 if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\obj_hud_question_dispatch_20260906"
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
 if not defined BF2_TEST_OPT set "BF2_TEST_OPT=/O2"
-set "TASK_FLAGS=/nologo %BF2_TEST_OPT% /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.3.4\Include /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.3.4\PC"
+set "TASK_FLAGS=/nologo %BF2_TEST_OPT% /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.7.18\Include /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.7.18\PC"
 rem Avoid Windows' legacy installer-name heuristic on the word dispatch.
 set "LINK=/MANIFEST:EMBED /MANIFESTUAC:level='asInvoker'"
 for %%F in (Menu\BF2HudManager Menu\BF2HudManagerCamera Menu\BF2HudManagerCommander Menu\HudQuestionManager Core\ClassManager Game\MapList Game\Common\ClientVoteManager Game\Common\VoteEvent Core\EventManager Menu\HudBlinker Core\Debug Core\StringUtil Core\System Math\Mat4 Math\Vec3 Scene\Object\PlayerManager Scene\Object\Object Game\Objects\IObject Game\Objects\IPlayer Game\Objects\Fx\PersistentExplosionEffectManager Game\Objects\IObjectTemplate Game\Objects\ObjectTemplate Game\Objects\Base\SimpleObjectTemplate Game\Objects\Base\BundleTemplate Game\Objects\PerClassTemplateBodies Game\Common\GameEvent Game\GameEvents\CommanderCamEvent) do (

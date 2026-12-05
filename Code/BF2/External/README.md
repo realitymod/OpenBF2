@@ -9,7 +9,6 @@ local changes small and documented alongside the affected dependency.
 | Component | Location and provenance | Used by |
 | --- | --- | --- |
 | CPython 2.7.18 | `python-embedded/py-src-2.7.18/`; Python 2.7.18 source distribution | Embedded interpreter, built as `dice_py.dll` or `libdice_py.so` |
-| CPython 2.3.4 | `python-embedded/py-src-2.3.4/`; Python 2.3.4 source distribution | Retail-era interpreter, no longer built |
 | SQLite 3.46.1 | `sqlite-3.46.1/`; amalgamation | Embedded Python's `_sqlite3` module |
 | zlib 1.2.3 | `zlib-1.2.3/`; includes minizip | Compression, archives, and embedded Python |
 | TinyXML | `TinyXML/`; upstream TinyXML source | XML parsing through engine wrappers |

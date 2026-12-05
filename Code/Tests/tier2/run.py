@@ -165,7 +165,7 @@ def build(suite, manifest, out, vcvars):
     flags = '/nologo /c /MD /Z7 /std:c++14 /permissive /EHsc /DDEDICATED=1 /FI"'+str(ROOT/'Code/BF2/Core/BuildConfig.h')+'"'
     # Observed GameServer includes PythonHost, just as the regular engine build does.
     for include in ('Include','PC'):
-        flags += ' /I"'+str(ROOT/'Code/BF2/External/python-embedded/py-src-2.3.4'/include)+'"'
+        flags += ' /I"'+str(ROOT/'Code/BF2/External/python-embedded/py-src-2.7.18'/include)+'"'
     commands = ['@echo off', 'setlocal', 'call "'+str(vcvars)+'" -arch=x86 -no_logo >nul 2>&1']
     objects = []
     for i, source in enumerate(sources):
@@ -173,7 +173,7 @@ def build(suite, manifest, out, vcvars):
         objects.append('"'+str(obj)+'"')
         commands += ['cl '+flags+' /Fo"'+str(obj)+'" "'+str(source)+'"', 'if errorlevel 1 exit /b 1']
     pyroot = ROOT/'Code/BF2/External/python-embedded/OBJ/python/release'
-    commands += ['link /nologo /FORCE /DEBUG /INCREMENTAL:NO /PDBPAGESIZE:16384 /NODEFAULTLIB:python23.lib /subsystem:console '
+    commands += ['link /nologo /FORCE /DEBUG /INCREMENTAL:NO /PDBPAGESIZE:16384 /NODEFAULTLIB:python27.lib /subsystem:console '
                  '/OUT:"'+str(folder/'runtime.exe')+'" /PDB:"'+str(folder/'runtime.pdb')+'" '
                  '/MAP:"'+str(folder/'runtime.map')+'" /IMPLIB:"'+str(folder/'runtime.lib')+'" '+
                  ' '.join(objects)+' @"'+str(folder/'engine_objects.rsp')+'" "'+str(pyroot/'dice_py.lib')+'" '

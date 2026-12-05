@@ -85,7 +85,7 @@ foreach ($p in @($Root, $ObjDir, $StageDir)) {
 # THE FLAGS. Everything below matches Code\Build\build.cmd except for the four release changes,
 # which are marked. Keeping the rest identical is what makes this the same engine, built harder.
 # -------------------------------------------------------------------------------------------------
-$PyInc  = @("/I$External\python-embedded\py-src-2.3.4\Include", "/I$External\python-embedded\py-src-2.3.4\PC")
+$PyInc  = @("/I$External\python-embedded\py-src-2.7.18\Include", "/I$External\python-embedded\py-src-2.7.18\PC")
 $ZipInc = @("/I$External\zlib-1.2.3", "/I$External\zlib-1.2.3\contrib\minizip")
 
 # RELEASE CHANGE 1: /O2 (build.cmd passes no /O flag, i.e. /Od). /Gy so /OPT:ICF has comdats to fold.
@@ -262,7 +262,7 @@ $linkArgs = @(
     '/nologo',
     '/FORCE',                      # the reconstruction is not link-complete; see the header
     '/SUBSYSTEM:CONSOLE',          # as retail, and as the production main in Game\Main\BF2.cpp
-    '/NODEFAULTLIB:python23.lib',  # PC\pyconfig.h's #pragma comment(lib) - the real one is dice_py
+    '/NODEFAULTLIB:python27.lib',  # PC\pyconfig.h's #pragma comment(lib) - the real one is dice_py
     '/OPT:REF', '/OPT:ICF',        # the /DEBUG-less defaults, stated; ICF folding is retail-like
     '/DYNAMICBASE:NO',             # fixed 0x400000 base so a reported fault address is readable
     '/INCREMENTAL:NO',
@@ -339,7 +339,13 @@ $strayPdb = @(Get-ChildItem -Path $StageDir -Filter *.pdb -File -ErrorAction Sil
 # executable's own directory before the working directory. Same rule as bootrun.cmd and the CMake
 # target - the exe and the DLL travel together.
 # -------------------------------------------------------------------------------------------------
-if (Test-Path $DicePyDll) { Copy-Item -Force $DicePyDll (Join-Path $StageDir 'dice_py.dll') }
+# The bundled interpreter's standard library and extension modules live in bin\win32\ beside it.
+if (Test-Path $DicePyDll) {
+    Copy-Item -Force $DicePyDll (Join-Path $StageDir 'dice_py.dll')
+    $StageBin = Join-Path $StageDir 'bin'
+    New-Item -ItemType Directory -Force -Path $StageBin | Out-Null
+    Copy-Item -Force -Recurse (Join-Path $PyRelease 'bin\*') $StageBin
+}
 else { Write-Host "  WARNING: $DicePyDll missing - the exe will not start (missing dice_py.dll)." }
 
 # THE C RUNTIME HAS TO TRAVEL WITH THE IMAGE TOO, and this is not optional for a build that leaves

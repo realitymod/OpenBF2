@@ -584,9 +584,8 @@ function(bf2_set_image target dedicated)
     endif()
 endfunction()
 
-# The embedded CPython's headers: Include/ plus the platform pyconfig.h directory. Windows uses the
-# vendored PC/pyconfig.h; Linux uses the configure-generated pyconfig.h vendored under
-# External/python-embedded/linux/ (a chosen path - see that directory's README).
+# The embedded CPython's headers: Include/ plus the platform pyconfig.h directory (PC/ on Windows,
+# External/python-embedded/unix/ on Linux).
 # [CHOSEN, not recovered] Every image embeds the bundled CPython 2.7.18 (External/python-embedded)
 # instead of retail's 2.3.4, so Project Reality's 2.7 scripts run unchanged and no platform needs an
 # installed Python. On x64 the stock 64-bit Py_ssize_t applies, so PR's prebuilt dice_py and

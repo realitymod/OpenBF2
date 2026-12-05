@@ -28,9 +28,30 @@ PACKAGES = {
         "server": ("bin_w64ded", ("bf2_w64ded.exe", "dice_py.dll")),
     },
     "linux-x64": {
-        "server": ("bin_linux", ("bf2", "libdice_py.so")),
+        "server": ("bin_linux", ("bf2",)),
     },
 }
+
+# The bundled Python runtime staged beside each executable (External/python-embedded): its
+# directory, extension-module suffix, and whether dice_py itself lives there (Linux) instead of
+# beside the executable (Windows).
+RUNTIME = {
+    "windows-x86": ("bin/win32", ".pyd", False),
+    "windows-x64": ("bin/win64", ".pyd", False),
+    "linux-x64": ("bin/amd-64", ".so", True),
+}
+
+
+def runtime_entries(image_dir, platform):
+    """List the staged runtime files relative to the image directory."""
+    runtime_dir, suffix, library_inside = RUNTIME[platform]
+    entries = [runtime_dir + "/pylib-2.7.18.zip"]
+    if library_inside:
+        entries.append(runtime_dir + "/libdice_py.so")
+    modules = sorted((image_dir / runtime_dir / "lib-dynload").glob("*" + suffix))
+    if not modules:
+        raise ValueError("No Python extension modules staged in {}".format(image_dir / runtime_dir))
+    return entries + [runtime_dir + "/lib-dynload/" + module.name for module in modules]
 
 
 def sha256(path):
@@ -57,7 +78,8 @@ def package(args):
     external = source / "Code/BF2/External"
     common = {
         "LICENSE": source / "LICENSE",
-        "licenses/Python-LICENSE.txt": external / "python-embedded/py-src-2.3.4/LICENSE",
+        "licenses/Python-LICENSE.txt": external / "python-embedded/py-src-2.7.18/LICENSE",
+        "licenses/Expat-COPYING.txt": external / "python-embedded/py-src-2.7.18/Modules/expat/COPYING",
     }
     notices = {
         "licenses/zlib.txt": leading_notice(external / "zlib-1.2.3/zlib.h"),
@@ -68,6 +90,7 @@ def package(args):
     }
     plans = []
     for role, (directory, names) in PACKAGES[args.platform].items():
+        names = tuple(names) + tuple(runtime_entries(args.build_dir / directory, args.platform))
         files = {name: args.build_dir / directory / name for name in names}
         files.update(common)
         package_notices = dict(notices)
@@ -112,7 +135,8 @@ def package(args):
             "an OpenAL provider must be supplied separately where required. Windows\n"
             "binaries are not code-signed by this pipeline.\n"
             "Linux is built on Ubuntu 22.04 with dynamic glibc/ncurses dependencies.\n"
-            "Keep libdice_py.so beside bf2; use chmod +x bf2 if your extractor drops modes.\n\n"
+            "Keep the bin directory beside the executable: it holds the bundled Python\n"
+            "runtime. Use chmod +x bf2 if your extractor drops modes.\n\n"
             "Build and fixture success do not establish loading, joining or gameplay.\n"
             "Automated server tests must explicitly use an unused port other than 16567.\n"
         ).format(name=name, revision=args.revision, source=source_url)
@@ -127,7 +151,8 @@ def package(args):
                 info = zipfile.ZipInfo.from_file(path, arcname=name + "/" + entry)
                 # Record Unix modes even when fixtures/package tooling run on Windows.
                 info.create_system = 3
-                mode = 0o755 if args.platform == "linux-x64" and entry in names else 0o644
+                executable = entry in names and not entry.endswith(".zip")
+                mode = 0o755 if args.platform == "linux-x64" and executable else 0o644
                 info.external_attr = (stat.S_IFREG | mode) << 16
                 info.compress_type = zipfile.ZIP_DEFLATED
                 with path.open("rb") as src, archive.open(info, "w") as dst:

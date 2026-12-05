@@ -15,7 +15,6 @@ the binaries, so no platform needs an installed Python. See
 | `unix/config.c` | Linux built-in module table, mirroring `PC/config.c` |
 | `unix/pyconfig.h` | `./configure --enable-unicode=ucs2 --with-threads --without-ensurepip` on Ubuntu 22.04 x86-64 |
 | `make_stdlib_zip.cmake` | Writes the standard-library zip |
-| `py-src-2.3.4/`, `linux/` | The retail-era interpreter, no longer built; removal pending |
 
 SQLite comes from `../sqlite-3.46.1/` (the 3.46.1 amalgamation, `sqlite-amalgamation-3460100.zip`,
 SHA3-256 `af6aae8d3eccc608857c63cf56efbadc70da48b5c719446b353ed88dded1e288`).
@@ -69,6 +68,13 @@ and later, `_MSC_VER >= 1900`) needs three changes, each marked `OpenBF2:` in th
 - `Modules/posixmodule.c`: `_PyVerify_fd` read the CRT's private `__pioinfo` table, which the UCRT
   does not export. The UCRT branch asks `_get_osfhandle` with a thread-local no-op invalid
   parameter handler, as Python 3.5 does. The Visual Studio 2005–2013 branch is unchanged.
+
+## Batch scripts
+
+The `Code/Build` and `Code/Tests` batch scripts link `OBJ\python\release\dice_py.lib`
+(`OBJ\python\x64\release` on x64). `Code\Build\python\build_python.cmd [x86|x64]` builds this
+project on its own and lays out `dice_py.dll`, `dice_py.lib` and `bin\win32\` (`bin\win64\`)
+there. A script that runs Python copies the DLL and the `bin` directory beside its executable.
 
 ## Check
 
