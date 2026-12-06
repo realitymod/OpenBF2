@@ -1,6 +1,6 @@
 // The `pythonHost` console object, registered by ModuleGame. [CHOSEN, not recovered] Separate
 // translation unit; the original keeps these bindings in the 0x8B1704C list's TU beside sv and
-// renderer. Content drives it from .con scripts, e.g. `pythonHost.sendCommand "initkit" ...`.
+// renderer. Content drives it from .con scripts with `pythonHost.sendCommand command [args...]`.
 #include "../../Core/ConsoleObjectMacro.h"
 #include "PythonHost.h"
 #include <string>
@@ -55,10 +55,10 @@ private:                                                                        
 static BF2_CC_NAME BF2_CC_INSTANCE;                                                                \
 }
 
-// PE 0x761160, ELF 0xA800ED.
+// PE 0x761160.
 BF2_CONSOLE_OBJECT("pythonHost", 2, 0)
 
-// PE ctor 0x4CD740, ELF ctor 0xA98230 / executor 0xA953E0.
+// PE ctor 0x4CD740.
 BF2_PYTHONHOST_SEND_COMMAND(sendCommand, kPythonHostConsoleTag)
 
 #undef BF2_PYTHONHOST_SEND_COMMAND
