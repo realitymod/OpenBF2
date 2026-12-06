@@ -22,6 +22,5 @@ and format strings. Licensed under the GPLv3; see [LICENSE](LICENSE).
 Each is marked `OpenBF2:` in the source.
 
 - `M_PI` fallback: `Python.h` includes `math.h` before the file defines `_USE_MATH_DEFINES`.
-- `Py_ssize_t` and `Py_RETURN_TRUE`/`Py_RETURN_FALSE` fallbacks for the Python 2.3.4 headers.
 - The `fmin`/`fmax` shim is limited to MSVC versions before 2013, which lack them.
 - `calcDistanceToPolygon`'s method-table docstring pointed at the function itself.

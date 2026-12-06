@@ -17,7 +17,7 @@ cl /nologo /c /MD /std:c++14 /permissive /EHsc /Zi /DDEDICATED=1 ^
    /Fd"%TESTOUT%\compile.pdb" "%~dp0netserver_runtime.cpp" > "%TESTOUT%\compile.log" 2>&1
 if errorlevel 1 ( type "%TESTOUT%\compile.log" & exit /b 1 )
 if exist "%TESTOUT%\netserver_runtime.exe" del /q "%TESTOUT%\netserver_runtime.exe"
-link /nologo /FORCE /DEBUG /NODEFAULTLIB:python23.lib /subsystem:console ^
+link /nologo /FORCE /DEBUG /NODEFAULTLIB:python27.lib /subsystem:console ^
      /OUT:"%TESTOUT%\netserver_runtime.exe" /PDB:"%TESTOUT%\netserver_runtime.pdb" ^
      /MAP:"%TESTOUT%\netserver_runtime.map" /IMPLIB:"%TESTOUT%\netserver_runtime.lib" ^
      "%TESTOUT%\netserver_runtime.obj" @"%BF2_BUILD_OUT%\engine_objects.rsp" ^

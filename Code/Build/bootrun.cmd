@@ -56,7 +56,7 @@ rem Game/Main/BF2.cpp compiles its main() inside `#else` of `#if defined(_WIN32)
 rem is still `#if 0` pseudocode - so THE WINDOWS BUILD HAS NO ENTRY POINT OF ITS OWN. It reproduces
 rem the ELF main (BF2.cpp:213) statement for statement, except the frame loop is bounded.
 rem
-rem âš  /FORCE, not /FORCE:UNRESOLVED. The latter alone is not enough once python23.lib joins the
+rem âš  /FORCE, not /FORCE:UNRESOLVED. The latter alone is not enough once python27.lib joins the
 rem link: CPython drags in OLDNAMES.lib and needs /FORCE:MULTIPLE too. Plain /FORCE is both.
 rem ---------------------------------------------------------------------------------------------
 rem THE OUTPUT LAYOUT MIRRORS THE REAL INSTALL (2026-08-18).
@@ -91,7 +91,7 @@ rem into the staged install - and a .pdb, .lib and .exp are not shipped artifact
 rem belongs in BIN; everything else is an intermediate and goes to OBJ with the rest.
 link /nologo /FORCE /DEBUG /MAP:"%OUT%\bf2_w32ded.map" /PDB:"%OUT%\bf2_w32ded.pdb" ^
      /IMPLIB:"%OUT%\bf2_w32ded.lib" /out:"%BIN%\bf2_w32ded.exe" /subsystem:console ^
-     /NODEFAULTLIB:python23.lib ^
+     /NODEFAULTLIB:python27.lib ^
      "%OUT%\bootmain.obj" @"%OUT%\engine_objects.rsp" %PYLIB% advapi32.lib user32.lib shell32.lib Ws2_32.lib > "%OUT%\bootlink.log" 2>&1
 if not exist "%BIN%\bf2_w32ded.exe" (
     echo   LINK PRODUCED NO IMAGE - see %OUT%\bootlink.log
@@ -103,9 +103,12 @@ rem STAGE dice_py.dll BESIDE THE EXE. That is how the shipped game is laid out, 
 rem the DLL gets FOUND at run time: Windows searches the executable's own directory before the
 rem working directory, and the drives run with the GAME directory as cwd.
 set PYDLL=%~dp0..\BF2\External\python-embedded\OBJ\python\release\dice_py.dll
+rem The bundled interpreter finds its standard library and extension modules in bin\win32\ beside
+rem the DLL, so that directory travels with it.
 if exist "%PYDLL%" (
     copy /y "%PYDLL%" "%BIN%\dice_py.dll" >nul
-    for %%A in ("%BIN%\dice_py.dll") do echo    staged: dice_py.dll %%~zA bytes
+    xcopy /e /i /q /y "%~dp0..\BF2\External\python-embedded\OBJ\python\release\bin" "%BIN%\bin" >nul
+    for %%A in ("%BIN%\dice_py.dll") do echo    staged: dice_py.dll %%~zA bytes and bin\win32
 ) else (
     echo   WARNING: %PYDLL% missing - run Code\Build\python\build_python.cmd
 )

@@ -8,7 +8,8 @@ local changes small and documented alongside the affected dependency.
 
 | Component | Location and provenance | Used by |
 | --- | --- | --- |
-| CPython 2.3.4 | `python-embedded/py-src-2.3.4/`; Python 2.3.4 source distribution | Embedded interpreter, built as `dice_py.dll` or `libdice_py.so` |
+| CPython 2.7.18 | `python-embedded/py-src-2.7.18/`; Python 2.7.18 source distribution | Embedded interpreter, built as `dice_py.dll` or `libdice_py.so` |
+| SQLite 3.46.1 | `sqlite-3.46.1/`; amalgamation | Embedded Python's `_sqlite3` module |
 | zlib 1.2.3 | `zlib-1.2.3/`; includes minizip | Compression, archives, and embedded Python |
 | TinyXML | `TinyXML/`; upstream TinyXML source | XML parsing through engine wrappers |
 | GameSpy SDK | `GameSpy/`; December 2007 SDK, including qr2 3.04.00 | Network service integrations |
@@ -24,7 +25,7 @@ part of each executable. Build manifests select the files for each image.
 covered by the claim that an upstream library is unmodified.
 
 The individual sources and license files govern their respective components.
-Keep the [Python license](python-embedded/py-src-2.3.4/LICENSE),
+Keep the [Python license](python-embedded/py-src-2.7.18/LICENSE),
 [Dear ImGui license](imgui/LICENSE.txt), and [ImGuizmo license](ImGuizmo/LICENSE)
 with their distributions. Other dependencies carry notices in their source
 files and accompanying upstream documentation.
@@ -33,11 +34,11 @@ files and accompanying upstream documentation.
 
 ### Embedded Python
 
-The Windows build is managed by
-[build_python.cmd](../../Build/python/build_python.cmd). It builds the vendored
-CPython sources and zlib, names the interpreter `dice_py`, and provides a
-`pycheck` consumer. Match the interpreter architecture and runtime settings to
-the engine that loads it. Linux integration lives in `python-embedded/linux/`.
+[python-embedded/CMakeLists.txt](python-embedded/CMakeLists.txt) builds the vendored CPython
+2.7.18 as `dice_py`, its separate extension modules and the standard-library zip, and stages
+them beside each executable. [python-embedded/README.md](python-embedded/README.md) records the
+module set, the search path and local changes. Match the interpreter's architecture and CRT to
+the engine that loads it.
 
 ### TinyXML
 

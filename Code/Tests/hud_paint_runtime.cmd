@@ -5,7 +5,7 @@ call "%~dp0..\Build\vsdevcmd.cmd" x86
 set "TASK_ROOT=%~dp0..\.."
 if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\obj_hud_paint_runtime_20260905"
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
-set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy %BF2_RUNTIME_OPT% /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.3.4\Include /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.3.4\PC"
+set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy %BF2_RUNTIME_OPT% /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.7.18\Include /I%TASK_ROOT%\Code\BF2\External\python-embedded\py-src-2.7.18\PC"
 for %%s in (Menu\BF2HudManager Menu\HudBlinker Menu\Ref2System Core\StringUtil Scene\Object\PlayerManager Game\Objects\Fx\PersistentExplosionEffectManager External\BFMeme\Object External\BFMeme\TypeDescriptor External\BFMeme\Stream External\BFMeme\OStream External\BFMeme\System Math\Mat4 Math\Vec3 Core\ClassManager) do (
   cl %TASK_FLAGS% /FI"%TASK_ROOT%\Code\BF2\Core\BuildConfig.h" /c "%TASK_ROOT%\Code\BF2\%%s.cpp" /Fo"%BF2_BUILD_OUT%\\" >>"%BF2_BUILD_OUT%\compile.log" 2>&1
   if errorlevel 1 (

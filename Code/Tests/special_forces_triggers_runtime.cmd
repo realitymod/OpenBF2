@@ -15,7 +15,7 @@ cl /nologo /c /MD /std:c++14 /permissive /EHsc /Zi /DDEDICATED=1 ^
    /Fd"%TESTOUT%\compile.pdb" "%~dp0special_forces_triggers_runtime.cpp" > "%TESTOUT%\compile.log" 2>&1
 if errorlevel 1 ( type "%TESTOUT%\compile.log" & exit /b 1 )
 if exist "%TESTOUT%\special_forces_triggers_runtime.exe" del /q "%TESTOUT%\special_forces_triggers_runtime.exe"
-link /nologo /FORCE /DEBUG /NODEFAULTLIB:python23.lib /subsystem:console ^
+link /nologo /FORCE /DEBUG /NODEFAULTLIB:python27.lib /subsystem:console ^
      /OUT:"%TESTOUT%\special_forces_triggers_runtime.exe" /PDB:"%TESTOUT%\runtime.pdb" ^
      /MAP:"%TESTOUT%\runtime.map" /IMPLIB:"%TESTOUT%\runtime.lib" ^
      "%TESTOUT%\special_forces_triggers_runtime.obj" @"%BF2_BUILD_OUT%\engine_objects.rsp" ^

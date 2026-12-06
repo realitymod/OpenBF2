@@ -584,22 +584,14 @@ function(bf2_set_image target dedicated)
     endif()
 endfunction()
 
-# The embedded CPython's headers: Include/ plus the platform pyconfig.h directory. Windows uses the
-# vendored PC/pyconfig.h; Linux uses the configure-generated pyconfig.h vendored under
-# External/python-embedded/linux/ (a chosen path - see that directory's README).
-if(BF2_BUILD_LINUX)
-    # [CHOSEN, not recovered] The Linux server embeds the system's stock Python 2.7 (libpython2.7,
-    # Ubuntu 22.04's libpython2.7-dev) instead of retail's 2.3.4, so Project Reality's 2.7 scripts
-    # run unchanged. Stock 2.7 has a 64-bit Py_ssize_t and renames Py_InitModule4 to
-    # Py_InitModule4_64, so PR's prebuilt libdice_py.so and its extension modules do not load here.
-    find_package(Python2 2.7 REQUIRED COMPONENTS Development)
-    set(BF2_PYTHON_INCLUDE_DIRS ${Python2_INCLUDE_DIRS})
-else()
-    set(BF2_PYTHON_INCLUDE_DIRS
-        "${BF2_EXTERNAL_ROOT}/python-embedded/py-src-2.3.4/Include"
-        "${BF2_EXTERNAL_ROOT}/python-embedded/py-src-2.3.4/PC"
-    )
-endif()
+# The embedded CPython's headers: Include/ plus the platform pyconfig.h directory (PC/ on Windows,
+# External/python-embedded/unix/ on Linux).
+# [CHOSEN, not recovered] Every image embeds the bundled CPython 2.7.18 (External/python-embedded)
+# instead of retail's 2.3.4, so Project Reality's 2.7 scripts run unchanged and no platform needs an
+# installed Python. On x64 the stock 64-bit Py_ssize_t applies, so PR's prebuilt dice_py and
+# extension modules do not load here.
+add_subdirectory("${BF2_EXTERNAL_ROOT}/python-embedded" "${CMAKE_BINARY_DIR}/dice_py_build")
+set(BF2_PYTHON_INCLUDE_DIRS ${DICE_PY_INCLUDE_DIRS})
 
 # The Linux port's system dependencies. ncurses is the retail dependency (the ELF imports initscr,
 # newwin, wgetch, keypad and the rest for Game/Main/StatusMonitorImpl/posix.cpp); pthreads and dl
@@ -682,10 +674,7 @@ source_group(TREE "${BF2_ROOT}" PREFIX "BF2" FILES
 #
 # `dumpbin /IMPORTS:dice_py.dll` is the check: the image MUST import PyExc_RuntimeError and
 # _Py_NoneStruct, not just PyErr_SetString.
-# ⚠ It must also match how dice_py itself was built - see Code/Build/python/build_python.cmd.
-# The embedded CPython 2.3.4 sources live under External/python-embedded/py-src-2.3.4 (the layout
-# dice_py.dll's PDB attests - Code/Build/python/build_python.cmd); build.cmd's PYINC names the
-# same two directories. (This used to say External/Python-2.3.4, a path that does not exist.)
+# ⚠ It must also match how dice_py itself was built - see External/python-embedded/CMakeLists.txt.
 target_include_directories(bf2_engine_objects PRIVATE
     ${BF2_PYTHON_INCLUDE_DIRS}
     "${BF2_EXTERNAL_ROOT}/zlib-1.2.3"
@@ -937,44 +926,21 @@ endif()
 set(BF2_GAME_DIR "${BF2_GAME_DIR_DEFAULT}" CACHE PATH
     "The Battlefield 2 install the dedicated server runs against (mods/, Levels/ ...)")
 if(BF2_BUILD_LINUX)
-    # The Linux port. `bf2` is the retail Linux server's executable name; libdice_py.so is built
-    # from the same CPython 2.3.4 tree by External/python-embedded/linux/CMakeLists.txt into the
-    # same directory, where the executable's $ORIGIN rpath finds it.
+    # The Linux port. `bf2` is the retail Linux server's executable name.
     set(BF2_DEDICATED_TARGET "bf2")
     set(BF2_DEDICATED_OUTPUT_NAME "bf2")
     set(BF2_DEDICATED_DEFAULT_OUTPUT_DIR "${CMAKE_BINARY_DIR}/bin_linux")
-    set(BF2_DICE_PY_DEFAULT_DIR "")
-    set(BF2_DICE_PY_BUILD_HINT "libdice_py.so is a CMake target (dice_py) on Linux")
 elseif(BF2_BUILD_X64)
     set(BF2_DEDICATED_TARGET "bf2_w64ded")
     set(BF2_DEDICATED_OUTPUT_NAME "bf2_w64ded")
     set(BF2_DEDICATED_DEFAULT_OUTPUT_DIR "${CMAKE_BINARY_DIR}/bin_w64ded")
-    # [CHOSEN, not recovered] Separate from the attested x86 OBJ/python/release directory so an x64
-    # link can never silently consume the working x86 import library or stage its DLL.
-    set(BF2_DICE_PY_DEFAULT_DIR
-        "${BF2_EXTERNAL_ROOT}/python-embedded/OBJ/python/x64/release")
-    set(BF2_DICE_PY_BUILD_HINT
-        "Build the native x64 dice_py pair described in docs/building.md")
 else()
     set(BF2_DEDICATED_TARGET "bf2_w32ded")
     set(BF2_DEDICATED_OUTPUT_NAME "bf2_w32ded")
     set(BF2_DEDICATED_DEFAULT_OUTPUT_DIR "${CMAKE_BINARY_DIR}/bin")
-    set(BF2_DICE_PY_DEFAULT_DIR
-        "${BF2_EXTERNAL_ROOT}/python-embedded/OBJ/python/release")
-    set(BF2_DICE_PY_BUILD_HINT "Run Code/Build/python/build_python.cmd")
 endif()
 set(BF2_DEDICATED_OUTPUT_DIR "${BF2_DEDICATED_DEFAULT_OUTPUT_DIR}" CACHE PATH
     "Where ${BF2_DEDICATED_OUTPUT_NAME}.exe is written (never the retail game directory)")
-if(BF2_BUILD_LINUX)
-    # [CHOSEN, not recovered] The system libpython2.7 stands in for the dice_py target.
-    add_library(dice_py INTERFACE)
-    target_link_libraries(dice_py INTERFACE Python2::Python)
-else()
-    set(BF2_DICE_PY_LIB "${BF2_DICE_PY_DEFAULT_DIR}/dice_py.lib" CACHE FILEPATH
-        "Architecture-matched dice_py import library")
-    set(BF2_DICE_PY_DLL "${BF2_DICE_PY_DEFAULT_DIR}/dice_py.dll" CACHE FILEPATH
-        "Architecture-matched dice_py runtime DLL")
-endif()
 
 add_executable("${BF2_DEDICATED_TARGET}"
     $<TARGET_OBJECTS:bf2_engine_objects>
@@ -999,66 +965,30 @@ set_target_properties("${BF2_DEDICATED_TARGET}" PROPERTIES
     PDB_OUTPUT_DIRECTORY "${BF2_DEDICATED_OUTPUT_DIR}"
     FOLDER "BF2"
 )
+# The interpreter, its extension modules and the standard library are staged beside the
+# executable (External/python-embedded/README.md). Windows finds dice_py.dll in the executable's
+# own directory, which the run target's game-folder working directory does not change.
+dice_py_stage("${BF2_DEDICATED_TARGET}")
 if(BF2_BUILD_LINUX)
-    if(TARGET dice_py)
-        target_link_libraries("${BF2_DEDICATED_TARGET}" PRIVATE dice_py)
-    endif()
     # The Linux image statically links the voice-server module (the win32 image is the side DLL).
     # Its MD5Digest dependency arrives through bf2_gamespy_objects, which md5c.c is already part of.
     target_sources("${BF2_DEDICATED_TARGET}" PRIVATE
         ${bf2_voipserver_only_sources}
     )
-elseif(EXISTS "${BF2_DICE_PY_LIB}")
-    target_link_libraries("${BF2_DEDICATED_TARGET}" PRIVATE "${BF2_DICE_PY_LIB}")
-else()
-    message(WARNING
-        "${BF2_DEDICATED_TARGET}: ${BF2_DICE_PY_LIB} is missing. "
-        "${BF2_DICE_PY_BUILD_HINT}.")
-endif()
-if(BF2_BUILD_X64 AND NOT BF2_BUILD_LINUX)
+elseif(BF2_BUILD_X64)
     # [CHOSEN, not recovered] The native x64 Windows port links the voice-server module statically,
     # as the Linux image does; the BF2VoipServer_w32ded.dll side image exists only for x86.
     target_sources("${BF2_DEDICATED_TARGET}" PRIVATE
         ${bf2_voipserver_only_sources}
     )
 endif()
-# dice_py IS A REAL DLL, so linking dice_py.lib is only half the job - the DLL has to be FOUND at
-# run time. Windows searches the executable's own directory before the working directory, and the
-# run target deliberately sets the working directory to the GAME folder, so the only place that
-# works for both is beside the exe. Code/Build/bootrun.cmd has staged it since it was written;
-# this target did not, which is why a CMake/CLion build produced a bf2_w32ded.exe that died on a
-# missing dice_py before reaching main.
-#
-# copy_if_different so a rebuild does not touch the file when nothing changed.
-# NOTE: the guard is evaluated at CONFIGURE time, exactly like the .lib check below it. If the DLL
-# is built later by Code/Build/python/build_python.cmd, re-run CMake once so this rule appears.
-if(BF2_BUILD_LINUX)
-    # The system libpython2.7 is resolved from the default library path; nothing to stage.
-elseif(EXISTS "${BF2_DICE_PY_DLL}")
-    add_custom_command(TARGET "${BF2_DEDICATED_TARGET}" POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "${BF2_DICE_PY_DLL}" "${BF2_DEDICATED_OUTPUT_DIR}/dice_py.dll"
-        COMMENT "Staging the ${BF2_NATIVE_ARCH} dice_py.dll beside ${BF2_DEDICATED_OUTPUT_NAME}.exe"
-        VERBATIM
-    )
-else()
-    message(WARNING
-        "${BF2_DEDICATED_TARGET}: ${BF2_DICE_PY_DLL} is missing - no runtime DLL will be staged. "
-        "${BF2_DICE_PY_BUILD_HINT}, then re-run CMake.")
-endif()
 
 if(BF2_BUILD_LINUX)
     # [CHOSEN, not recovered] The Linux image's system libraries - the families the retail ELF's
     # DT_NEEDED list names (libpthread, libdl, libm, libncurses, libdice_py), spelled through CMake.
+    # dice_py_stage above sets the rpath to $ORIGIN/bin/amd-64, where libdice_py.so is staged.
     target_link_libraries("${BF2_DEDICATED_TARGET}" PRIVATE
         Threads::Threads ${CMAKE_DL_LIBS} m ${CURSES_LIBRARIES})
-    # libdice_py.so is resolved beside the executable ($ORIGIN), wherever the pair is copied - the
-    # Linux counterpart of staging dice_py.dll beside the exe above.
-    set_target_properties("${BF2_DEDICATED_TARGET}" PROPERTIES
-        BUILD_RPATH "\$ORIGIN"
-        INSTALL_RPATH "\$ORIGIN"
-        BUILD_WITH_INSTALL_RPATH TRUE
-    )
     # libstdc++/libgcc are linked statically by default so a server built on a newer distribution
     # still runs on an older one; glibc itself stays dynamic (it cannot sensibly be static).
     option(BF2_LINUX_STATIC_RUNTIME
@@ -1075,12 +1005,9 @@ target_link_libraries("${BF2_DEDICATED_TARGET}" PRIVATE advapi32 user32 shell32 
 target_link_options("${BF2_DEDICATED_TARGET}" PRIVATE
     /DEBUG
     /SUBSYSTEM:CONSOLE
-    # ⚠ THE OTHER HALF OF DROPPING Py_NO_ENABLE_SHARED (2026-08-22). PC/pyconfig.h emits
-    # `#pragma comment(lib, "python23.lib")` into every object that includes Python.h once the
-    # shared build is enabled - a library this tree does not have and does not want, because the
-    # real import library is dice_py.lib. Both batch builds have carried this switch since they
-    # were written (build.cmd:180, bootrun.cmd:94); this one had never needed it before.
-    /NODEFAULTLIB:python23.lib
+    # PC/pyconfig.h names python27.lib in every object that includes Python.h; the import library
+    # is dice_py.lib, linked by dice_py_stage.
+    /NODEFAULTLIB:python27.lib
     "/MAP:${BF2_DEDICATED_OUTPUT_DIR}/${BF2_DEDICATED_OUTPUT_NAME}.map"
     /IGNORE:4006,4088,4098
 )
@@ -1239,8 +1166,7 @@ bf2_configure_cpp_target(bf2_aidll)
 bf2_set_image(bf2_aidll 1)
 target_compile_definitions(bf2_aidll PRIVATE BF2_IMAGE_AIDLL=1)
 target_include_directories(bf2_aidll PRIVATE
-    "${BF2_EXTERNAL_ROOT}/python-embedded/py-src-2.3.4/Include"
-    "${BF2_EXTERNAL_ROOT}/python-embedded/py-src-2.3.4/PC"
+    ${BF2_PYTHON_INCLUDE_DIRS}
     "${BF2_EXTERNAL_ROOT}/zlib-1.2.3"
     "${BF2_EXTERNAL_ROOT}/zlib-1.2.3/contrib/minizip"
 )
@@ -1251,7 +1177,7 @@ target_link_options(bf2_aidll PRIVATE
     # The shipped image's preferred base. Cosmetic under ASLR; it keeps an address diff against
     # AIDLL_w32ded.dll.i64 readable, which is chunk 12's whole job.
     /BASE:0x10000000
-    /NODEFAULTLIB:python23.lib
+    /NODEFAULTLIB:python27.lib
     "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/Code/AidllAbi/AIDLL_w32ded.def"
     "/MAP:${BF2_AIDLL_OUTPUT_DIR}/AIDLL_w32ded.map"
     /IGNORE:4006,4088,4098
@@ -1446,22 +1372,7 @@ add_custom_target(bf2_client_run
 )
 set_property(TARGET bf2_client_run PROPERTY FOLDER "BF2")
 
-if(EXISTS "${BF2_DICE_PY_LIB}")
-    target_link_libraries(bf2_client PRIVATE "${BF2_DICE_PY_LIB}")
-else()
-    message(WARNING
-        "bf2_client: ${BF2_DICE_PY_LIB} is missing - CPython calls remain in the link work list. "
-        "Run Code/Build/python/build_python.cmd.")
-endif()
-
-if(EXISTS "${BF2_DICE_PY_DLL}")
-    add_custom_command(TARGET bf2_client POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "${BF2_DICE_PY_DLL}" "${BF2_CLIENT_OUTPUT_DIR}/dice_py.dll"
-        COMMENT "Staging dice_py.dll beside the diagnostic BF2.exe"
-        VERBATIM
-    )
-endif()
+dice_py_stage(bf2_client)
 
 # The bounded Novint SDK surface contains no cross-compiler STL objects. Import
 # names and the 32-byte ApplicationData carrier are read from the original client;
@@ -1644,7 +1555,7 @@ target_link_options(bf2_client PRIVATE
     # the lowest value it accepts for x86. What governs the frame is the 6.0 boundary, so 5.01 and
     # retail's 4.0 behave identically here; the field itself still differs from the shipped image.
     /SUBSYSTEM:WINDOWS,5.01
-    /NODEFAULTLIB:python23.lib
+    /NODEFAULTLIB:python27.lib
     "/MAP:${BF2_CLIENT_OUTPUT_DIR}/BF2.map"
     /IGNORE:4006,4088,4098
 )
@@ -1683,9 +1594,7 @@ set_target_properties(bf2_client_linkcheck PROPERTIES
 bf2_configure_cpp_target(bf2_client_linkcheck)
 bf2_set_image(bf2_client_linkcheck 0)
 
-if(EXISTS "${BF2_DICE_PY_LIB}")
-    target_link_libraries(bf2_client_linkcheck PRIVATE "${BF2_DICE_PY_LIB}")
-endif()
+target_link_libraries(bf2_client_linkcheck PRIVATE dice_py)
 target_link_libraries(bf2_client_linkcheck PRIVATE
     advapi32 crypt32 dbghelp dinput8 dsound dxguid gdi32 ole32 psapi shell32 user32 winmm ws2_32
 )
@@ -1696,7 +1605,7 @@ target_link_options(bf2_client_linkcheck PRIVATE
     /INCREMENTAL:NO
     /DEBUG
     /SUBSYSTEM:WINDOWS
-    /NODEFAULTLIB:python23.lib
+    /NODEFAULTLIB:python27.lib
 )
 
 # The BF2 Editor links the client object
@@ -1768,6 +1677,19 @@ set_property(TARGET bf2_syntaxcheck PROPERTY FOLDER "Diagnostics")
 endif()
 
 include(CTest)
+# The bundled interpreter's runtime check: staged like `bf2`, run from another working directory.
+if(BUILD_TESTING AND BF2_BUILD_LINUX)
+    add_executable(dice_py_runtime_check "${BF2_STUB_ROOT}/dice_py_runtime_check.cpp")
+    target_include_directories(dice_py_runtime_check PRIVATE ${BF2_PYTHON_INCLUDE_DIRS})
+    bf2_set_image(dice_py_runtime_check 1)
+    set_target_properties(dice_py_runtime_check PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/dice_py_check"
+        FOLDER "Checks")
+    dice_py_stage(dice_py_runtime_check)
+    add_test(NAME dice_py_runtime_check COMMAND dice_py_runtime_check)
+    set_tests_properties(dice_py_runtime_check PROPERTIES WORKING_DIRECTORY "${CMAKE_BINARY_DIR}")
+endif()
+
 # The focused checks mirror Code/Tests/*.cmd, which are MSVC x86 gates; they are not part of the
 # Linux port (its checks are the dice_py runtime check and the production run).
 if(BUILD_TESTING AND MSVC)

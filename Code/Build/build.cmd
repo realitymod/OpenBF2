@@ -26,13 +26,13 @@ rem Optional isolated-output seam for concurrent reconstruction agents.  The def
 rem historical shared obj directory, but a caller can set BF2_BUILD_OUT to prevent another full
 rem build from cleaning or rewriting its objects and linker census mid-run.
 if defined BF2_BUILD_OUT set OUT=%BF2_BUILD_OUT%
-rem The CPython 2.3.4 headers from External/. Harmless for the files that do not include Python.h,
+rem The CPython 2.7.18 headers from External/. Harmless for the files that do not include Python.h,
 rem and required by Game\Python\. Py_NO_ENABLE_SHARED must match how the library is built - see
 rem Code\Build\python\build_python.cmd for why both sides need it.
 rem Py_NO_ENABLE_SHARED is NOT defined (2026-08-18): dice_py is a real DLL, so PyAPI_FUNC must
 rem resolve to __declspec(dllimport) here. /MD below for the same split - ONE CRT per image,
 rem shared with the DLL. See Code\Build\python\build_python.cmd.
-set PYINC=/I"%~dp0..\BF2\External\python-embedded\py-src-2.3.4\Include" /I"%~dp0..\BF2\External\python-embedded\py-src-2.3.4\PC"
+set PYINC=/I"%~dp0..\BF2\External\python-embedded\py-src-2.7.18\Include" /I"%~dp0..\BF2\External\python-embedded\py-src-2.7.18\PC"
 rem /Zi added 2026-07-30: the boot harness now resolves faults to FILE:LINE via DbgHelp instead of
 rem hand-decoding RVAs against bf2_w32ded.map. /Zi alone is not enough - bootrun.cmd must link /DEBUG.
 rem Objects go to a shared obj dir, so /FS serialises PDB writes.
@@ -376,7 +376,7 @@ if errorlevel 1 (
 echo compiled: !OK!   failed: !BAD!
 
 rem The link is EXPECTED to fail while gaps remain. Its output IS the report.
-rem âš  python23.lib is DELIBERATELY NOT ON THIS LINE, and it was tried.
+rem âš  python27.lib is DELIBERATELY NOT ON THIS LINE, and it was tried.
 rem
 rem Putting it here took the gap count from 394 to 586. The reason is that this link is a DIAGNOSTIC,
 rem not a real link: it is expected to fail, and its output is the to-do list. Feeding a 3.3 MB
@@ -390,11 +390,11 @@ rem External\python-embedded\OBJ\python\release\dice_py.lib - build_python.cmd l
 rem program against it - so they are known-good, not unknown.
 rem
 rem Add the library here on the day the engine's own count reaches zero, not before.
-rem /NODEFAULTLIB:python23.lib - PC\pyconfig.h emits `#pragma comment(lib,"python23.lib")` into
+rem /NODEFAULTLIB:python27.lib - PC\pyconfig.h emits `#pragma comment(lib,"python27.lib")` into
 rem every TU that does not define Py_BUILD_CORE, so once dice_py became a real DLL (2026-08-18)
 rem THIS DIAGNOSTIC LINK started dying on LNK1104 before it counted a single gap. The report is a
 rem measurement tool - it has to survive.
-link /nologo /NODEFAULTLIB:python23.lib /out:"%OUT%\bf2.exe" /subsystem:console @"%ENGINE_RSP%" Ws2_32.lib user32.lib > "%OUT%\link.log" 2>&1
+link /nologo /NODEFAULTLIB:python27.lib /out:"%OUT%\bf2.exe" /subsystem:console @"%ENGINE_RSP%" Ws2_32.lib user32.lib > "%OUT%\link.log" 2>&1
 find /c "unresolved external symbol" < "%OUT%\link.log" > "%OUT%\count.txt"
 set /p NRAW=<"%OUT%\count.txt"
 set "NFINAL=0"
@@ -417,7 +417,7 @@ rem therefore stay visible. A response file avoids cmd.exe's command-line length
         if errorlevel 1 echo "%%~fF"
     )
 )
-link /nologo /NODEFAULTLIB:python23.lib /out:"%OUT%\bf2_factory_free.exe" /subsystem:console @"%OUT%\factory_free.rsp" Ws2_32.lib user32.lib > "%OUT%\link_factory_free.log" 2>&1
+link /nologo /NODEFAULTLIB:python27.lib /out:"%OUT%\bf2_factory_free.exe" /subsystem:console @"%OUT%\factory_free.rsp" Ws2_32.lib user32.lib > "%OUT%\link_factory_free.log" 2>&1
 find /c "unresolved external symbol" < "%OUT%\link_factory_free.log" > "%OUT%\count_factory_free.txt"
 set /p NFRAW=<"%OUT%\count_factory_free.txt"
 set "NFFINAL=0"

@@ -562,7 +562,7 @@ def build(manifest, out, vcvars):
     flags = ('/nologo /c /MD /Z7 /std:c++14 /permissive /EHsc /DDEDICATED=1 /FI"'
              + str(ROOT / 'Code/BF2/Core/BuildConfig.h') + '"')
     for include in ('Include', 'PC'):
-        flags += ' /I"' + str(ROOT / 'Code/BF2/External/python-embedded/py-src-2.3.4' / include) + '"'
+        flags += ' /I"' + str(ROOT / 'Code/BF2/External/python-embedded/py-src-2.7.18' / include) + '"'
     # ZIPINC, as build.cmd passes it: ModuleRegistry.cpp reaches IO/File/ZipArchive.h, which
     # includes the vendored minizip's unzip.h.
     for include in ('Code/BF2/External/zlib-1.2.3', 'Code/BF2/External/zlib-1.2.3/contrib/minizip'):
@@ -577,7 +577,7 @@ def build(manifest, out, vcvars):
                      'if errorlevel 1 exit /b 1']
     pyroot = ROOT / 'Code/BF2/External/python-embedded/OBJ/python/release'
     commands += ['link /nologo /FORCE /DEBUG /INCREMENTAL:NO /PDBPAGESIZE:16384 '
-                 '/NODEFAULTLIB:python23.lib /subsystem:console '
+                 '/NODEFAULTLIB:python27.lib /subsystem:console '
                  '/OUT:"' + str(folder / 'runtime.exe') + '" /PDB:"' + str(folder / 'runtime.pdb') + '" '
                  '/MAP:"' + str(folder / 'runtime.map') + '" /IMPLIB:"' + str(folder / 'runtime.lib') + '" '
                  + ' '.join(objects) + ' @"' + str(folder / 'engine_objects.rsp') + '" '

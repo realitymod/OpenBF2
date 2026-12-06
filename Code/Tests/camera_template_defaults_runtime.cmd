@@ -24,7 +24,7 @@ if not "!TASK_MATCHES!"=="1" (echo Expected exactly one CameraTemplate object in
 findstr /v /c:"_CameraTemplate.obj" "%BF2_ENGINE_BUILD%\engine_objects.rsp" >"%BF2_BUILD_OUT%\engine_objects.rsp"
 echo "%BF2_BUILD_OUT%\CameraTemplate.obj">>"%BF2_BUILD_OUT%\engine_objects.rsp"
 set "TASK_PYROOT=%TASK_ROOT%\BF2\External\python-embedded\OBJ\python\release"
-link /nologo /FORCE /DEBUG /NODEFAULTLIB:python23.lib /SUBSYSTEM:CONSOLE /OUT:"%BF2_BUILD_OUT%\camera_template_defaults_runtime.exe" /PDB:"%BF2_BUILD_OUT%\fixture.pdb" /MAP:"%BF2_BUILD_OUT%\fixture.map" /IMPLIB:"%BF2_BUILD_OUT%\fixture.lib" "%BF2_BUILD_OUT%\fixture.obj" @"%BF2_BUILD_OUT%\engine_objects.rsp" "%TASK_PYROOT%\dice_py.lib" advapi32.lib user32.lib shell32.lib Ws2_32.lib dbghelp.lib >"%BF2_BUILD_OUT%\link.log" 2>&1
+link /nologo /FORCE /DEBUG /NODEFAULTLIB:python27.lib /SUBSYSTEM:CONSOLE /OUT:"%BF2_BUILD_OUT%\camera_template_defaults_runtime.exe" /PDB:"%BF2_BUILD_OUT%\fixture.pdb" /MAP:"%BF2_BUILD_OUT%\fixture.map" /IMPLIB:"%BF2_BUILD_OUT%\fixture.lib" "%BF2_BUILD_OUT%\fixture.obj" @"%BF2_BUILD_OUT%\engine_objects.rsp" "%TASK_PYROOT%\dice_py.lib" advapi32.lib user32.lib shell32.lib Ws2_32.lib dbghelp.lib >"%BF2_BUILD_OUT%\link.log" 2>&1
 if errorlevel 1 (type "%BF2_BUILD_OUT%\link.log" & exit /b 1)
 copy /y "%TASK_PYROOT%\dice_py.dll" "%BF2_BUILD_OUT%\dice_py.dll" >nul
 "%BF2_BUILD_OUT%\camera_template_defaults_runtime.exe" >"%BF2_BUILD_OUT%\runtime.log" 2>&1

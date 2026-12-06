@@ -37,7 +37,7 @@ if not defined VSDEVCMD_BAT (
 )
 if not exist "%VSDEVCMD_BAT%" (
     echo [vsdevcmd] Visual Studio developer environment not found:
-    echo [vsdevcmd]   %VSDEVCMD_BAT%
+    echo [vsdevcmd]   "%VSDEVCMD_BAT%"
     echo [vsdevcmd] Set BF2_VSDEVCMD to your VsDevCmd.bat and retry.
     exit /b 1
 )

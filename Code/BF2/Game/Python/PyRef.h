@@ -4,7 +4,7 @@
 #ifndef GAME_PYTHON_PYREF_H         // [INFERRED] guard style
 #define GAME_PYTHON_PYREF_H
 
-#include <Python.h>                 // External/python-embedded/py-src-2.3.4/Include
+#include <Python.h>                 // External/python-embedded/py-src-2.7.18/Include
 
 namespace dice {
 namespace hfe {

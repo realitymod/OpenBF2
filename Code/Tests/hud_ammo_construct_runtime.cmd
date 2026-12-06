@@ -7,7 +7,7 @@ if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\hud_ammo_construct
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
 type nul >"%BF2_BUILD_OUT%\compile.log"
 if not defined BF2_TEST_OPT set "BF2_TEST_OPT=/O2"
-set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\PC" %BF2_TEST_OPT%"
+set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\PC" %BF2_TEST_OPT%"
 set "TASK_OBJECTS="
 for %%F in (Menu\HudAmmo Menu\BF2HudManager Menu\HudVehicleInformation Menu\HudInformationAdapter Scene\Object\PlayerManager Game\Objects\IPlayer Game\Objects\Fx\PersistentExplosionEffectManager Game\HudInformationLayer Menu\HudBlinker Core\EventManager Core\StringUtil Core\Debug External\BFMeme\Data External\BFMeme\Object External\BFMeme\TypeDescriptor External\BFMeme\System External\BFMeme\NamedObjectRegistry External\BFMeme\Stream External\BFMeme\Pointer Game\Objects\IObjectComponent Game\Objects\IObject Scene\Object\Object Math\Mat4 Math\Vec3) do (
   for %%D in ("%BF2_BUILD_OUT%\%%F.obj") do if not exist "%%~dpD" mkdir "%%~dpD"

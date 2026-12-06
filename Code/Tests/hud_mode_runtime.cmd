@@ -5,7 +5,7 @@ call "%~dp0..\Build\vsdevcmd.cmd" x86
 set "TASK_ROOT=%~dp0..\BF2"
 if not defined BF2_BUILD_OUT set "BF2_BUILD_OUT=%~dp0..\Build\hud_lifecycle_continue_20260906\mode_runtime"
 if not exist "%BF2_BUILD_OUT%" mkdir "%BF2_BUILD_OUT%"
-set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.3.4\PC" /O2 %HUD_MODE_EXTRA_FLAGS%"
+set "TASK_FLAGS=/nologo /EHsc /std:c++14 /permissive /MD /Z7 /Gy /DDEDICATED=0 /DBF2_PLUGIN_ABI_NATIVE=1 /D_ITERATOR_DEBUG_LEVEL=0 /DPy_NO_ENABLE_SHARED /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\Include" /I"%TASK_ROOT%\External\python-embedded\py-src-2.7.18\PC" /O2 %HUD_MODE_EXTRA_FLAGS%"
 set "TASK_OBJECTS="
 for %%F in (Menu\BF2HudManager Menu\BF2HudManagerConfiguration Menu\BF2HudManagerState Menu\HudInformationAdapter Menu\HudBlinker Menu\HudRadio Game\HudInformationLayer Core\EventManager Core\StringUtil Core\Debug Menu\Ref2System External\BFMeme\System External\BFMeme\Data External\BFMeme\Object External\BFMeme\TypeDescriptor External\BFMeme\Stream External\BFMeme\OStream Math\Mat4 Math\Vec3 Scene\Object\PlayerManager Game\Objects\Fx\PersistentExplosionEffectManager Core\ClassManager) do (
   cl %TASK_FLAGS% /FI"%TASK_ROOT%\Core\BuildConfig.h" /c "%TASK_ROOT%\%%F.cpp" /Fo"%BF2_BUILD_OUT%\%%~nF.obj" >>"%BF2_BUILD_OUT%\compile.log" 2>&1

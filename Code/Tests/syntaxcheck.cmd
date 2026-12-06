@@ -21,13 +21,13 @@ set STUBS=%~dp0
 set SRC=%~dp0..\BF2\Game\Main
 set INC=/FI"%STUBS%_prelude.h" /I"%STUBS%." /I"%STUBS%shadow" /I"%STUBS%shadow\Game\Main"
 
-@rem The embedded CPython 2.3.4 headers from External/. MOVED UP HERE 2026-07-29 - it used to be set down at
+@rem The embedded CPython 2.7.18 headers from External/. MOVED UP HERE 2026-07-29 - it used to be set down at
 @rem the PythonHost.cpp line, which was fine while only Game\Python\ needed it. BF2Engine.cpp now
 @rem includes Game/Python/PythonHost.h (for the per-frame pythonHost()->update() call), and that
 @rem header includes <Python.h>; its cl line runs long BEFORE the old definition point, so the
 @rem variable would have expanded to nothing and the file would have failed on a missing include.
 @rem Py_NO_ENABLE_SHARED must match how the library is built - see Code\Build\python\build_python.cmd.
-set PYINC=/DPy_NO_ENABLE_SHARED /I"%~dp0..\BF2\External\python-embedded\py-src-2.3.4\Include" /I"%~dp0..\BF2\External\python-embedded\py-src-2.3.4\PC"
+set PYINC=/DPy_NO_ENABLE_SHARED /I"%~dp0..\BF2\External\python-embedded\py-src-2.7.18\Include" /I"%~dp0..\BF2\External\python-embedded\py-src-2.7.18\PC"
 
 @rem Real headers can pull these third-party APIs in transitively (for example FileManager ->
 @rem ZipArchive and GameServer -> PythonHost). Keep the same common include surface as build.cmd
@@ -579,7 +579,7 @@ cl %FLAGS% "%~dp0..\BF2\Game\GameLogic\ScoreSystem\ScoreManager.cpp"
 if errorlevel 1 set /a RC+=1
 cl %FLAGS% "%~dp0..\BF2\Game\EndOfRoundInfo.cpp"
 if errorlevel 1 set /a RC+=1
-@rem PythonHost.cpp needs the CPython 2.3.4 headers (%PYINC%, now set at the top of this file).
+@rem PythonHost.cpp needs the CPython 2.7.18 headers (%PYINC%, now set at the top of this file).
 cl %FLAGS% %PYINC% "%~dp0..\BF2\Game\Python\PythonHost.cpp"
 if errorlevel 1 set /a RC+=1
 cl %FLAGS% %PYINC% "%~dp0..\BF2\Game\Python\PythonHostConsole.cpp"
