@@ -3195,7 +3195,9 @@ bool GameServer::isRecordingDemo() const
 // bypass the remaining connections or the final m_playerInputs clear.
 void GameServer::clearPlayerActions()
 {
-    const int maxSize = serverSettings->m_actionBufferMaxSize;     // [CHOSEN, not recovered] retail 4
+    // prbf2_l64ded 0x455780 compares against an immediate 4; PR's realitymemory patches it to
+    // ACTIONBUFFER_MAXSIZE (2), which sv.actionBufferMaxSize carries here.
+    const int maxSize = serverSettings->m_actionBufferMaxSize;
     for (std::map<unsigned char, IClientConnection*>::iterator it = m_connections.begin();
          it != m_connections.end(); ++it) {
         world::IPlayer* const player = it->second->getPlayer();      // ServerConnection::getPlayer, vtable +0x18
@@ -3204,8 +3206,8 @@ void GameServer::clearPlayerActions()
 
         if (player->getActionBuffer()->size() > maxSize)             // something older than the newest?
         {
-            while (player->getActionBuffer()->size() > maxSize)      // drop the oldest
-                player->getActionBuffer()->m_entries.pop_front();
+            while (player->getActionBuffer()->size() > maxSize)      // drop the oldest, latching it
+                player->getActionBuffer()->popFront();               // as current (inlined at 0x4557e6)
             player->resetTickCounter();                              // IPlayer +0xDC
         }
     }
