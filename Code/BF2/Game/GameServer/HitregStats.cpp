@@ -4,9 +4,15 @@
 #include "../Utility/Vars.h"
 #include "../GameLogic/ActionBuffer.h"
 #include "../Objects/IPlayer.h"
+#include "../Objects/IObject.h"
+#include "../Objects/IObjectTemplate.h"
+#include "../Objects/ObjectLayoutAccess.h"
+#include "../../Physics/IPhysicsNode.h"
+#include "../../IO/Input/Input.h"
 #include "../../Core/System.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cctype>
 #include <cstdio>
 #include <ctime>
@@ -262,11 +268,64 @@ bool chatMark(world::IPlayer* player, const std::string& text)
     s_lastMark[player->getId()] = now;
 
     std::fprintf(stderr,
-        "[TEMP][HITREG] mark utc=%s id=%d name=\"%s\" note=\"%s\" ping=%u interp=%u queue=%d\n",
-        utcNow().c_str(), player->getId(), player->getName().c_str(), note.c_str(),
+        "[TEMP][HITREG] mark utc=%s ms=%.1f id=%d name=\"%s\" note=\"%s\" ping=%u interp=%u queue=%d\n",
+        utcNow().c_str(), now * 1000.0, player->getId(), player->getName().c_str(), note.c_str(),
         player->getPing(), player->getInterpolationTime(), player->getActionBuffer()->size());
     std::fflush(stderr);
     return true;
+}
+
+bool tracing(int playerId)
+{
+    static int* const traced = Vars::getInt("server-hitreg-trace", -1);
+    return *traced >= 0 && *traced == playerId;
+}
+
+void traceTick(world::IPlayer* player, const char* kind, int inputIndex, int queued,
+               const float* inputs)
+{
+    const char* name = "-";
+    Vec3 position = {0.0f, 0.0f, 0.0f};
+    Vec3 velocity = {0.0f, 0.0f, 0.0f};
+    if (world::IObject* const vehicle = player->getVehicle())
+    {
+        world::IObject* const root = world::getRootParent(vehicle);
+        name = root->getTemplate()->getName().c_str();
+        world::IPhysicsNode* const node = static_cast<world::IPhysicsNode*>(
+            world::object_detail::LayoutAccess::physicsNode(root));
+        if (node)
+        {
+            position = node->getAbsolutePosition();
+            if (node->getIsMobile())
+                velocity = node->getPositionalSpeed();
+        }
+    }
+    const float speed = std::sqrt(velocity.x * velocity.x + velocity.y * velocity.y
+                                  + velocity.z * velocity.z);
+
+    std::fprintf(stderr,
+        "[TEMP][HITREG] trace ms=%.1f tick=%d id=%d kind=%s idx=%d q=%d ptick=%d veh=%s"
+        " pos=%.2f/%.2f/%.2f vel=%.2f/%.2f/%.2f speed=%.2f"
+        " in=%.3f/%.3f/%.3f/%.3f/%.3f/%.3f\n",
+        g_system->getWallClockTime() * 1000.0, WorldPref::getTickCount(), player->getId(), kind,
+        inputIndex, queued, player->getTickCount(), name,
+        position.x, position.y, position.z, velocity.x, velocity.y, velocity.z, speed,
+        inputs[io::PIYaw], inputs[io::PIPitch], inputs[io::PIRoll], inputs[io::PIThrottle],
+        inputs[io::PIMouseLookX], inputs[io::PIMouseLookY]);
+}
+
+void traceTrim(int playerId, int queued, int dropped)
+{
+    std::fprintf(stderr, "[TEMP][HITREG] trim ms=%.1f tick=%d id=%d queued=%d dropped=%d\n",
+                 g_system->getWallClockTime() * 1000.0, WorldPref::getTickCount(), playerId,
+                 queued, dropped);
+}
+
+void traceControlState(int playerId, int inputIndex, bool delta)
+{
+    std::fprintf(stderr, "[TEMP][HITREG] ctrl ms=%.1f tick=%d id=%d idx=%d %s\n",
+                 g_system->getWallClockTime() * 1000.0, WorldPref::getTickCount(), playerId,
+                 inputIndex, delta ? "delta" : "baseline");
 }
 
 } // namespace hitreg

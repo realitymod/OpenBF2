@@ -39,6 +39,24 @@ void trimCheck(int playerId, int queued, int dropped, unsigned int ping, unsigne
 // not the stats are enabled. Returns true when the line was a mark, so the caller drops it.
 bool chatMark(world::IPlayer* player, const std::string& text);
 
+// Per-tick trace of one player for the vehicle rubber-banding investigation. Off unless the
+// console variable `server-hitreg-trace` holds a player id (-1 is off). Each line carries the
+// wall clock in ms, which marks also print, so marks line up with the trace.
+bool tracing(int playerId);
+
+// One simulation tick: kind is "use", "replay" or "neutral"; inputIndex is the index the
+// ActionBuffer reports afterwards; queued is the queue size left. Logs the root vehicle's
+// template, position and velocity, and the yaw/pitch/roll/throttle/look axes used.
+void traceTick(world::IPlayer* player, const char* kind, int inputIndex, int queued,
+               const float* inputs);
+
+// The trim after a server update dropped inputs from the traced player's queue.
+void traceTrim(int playerId, int queued, int dropped);
+
+// A control-object state the traced player's connection put in a packet, with the input index
+// it reports; delta is false for a full baseline.
+void traceControlState(int playerId, int inputIndex, bool delta);
+
 } // namespace hitreg
 } // namespace hfe
 } // namespace dice

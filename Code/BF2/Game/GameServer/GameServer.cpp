@@ -3234,6 +3234,9 @@ void GameServer::clearPlayerActions()
             hitreg::trimCheck(player->getId(), queued, std::max(queued - maxSize, 0),
                               player->getPing(), player->getInterpolationTime());
         }
+        if (hitreg::tracing(player->getId()) && player->getActionBuffer()->size() > maxSize)
+            hitreg::traceTrim(player->getId(), player->getActionBuffer()->size(),
+                              player->getActionBuffer()->size() - maxSize);   // [TEMP] server-hitreg
 
         if (player->getActionBuffer()->size() > maxSize)             // something older than the newest?
         {
@@ -3471,6 +3474,7 @@ bool GameServer::simulatePlayerUpdate(world::IPlayer* player, float dt)
     else
     {
         ActionBuffer* buffer = player->getActionBuffer();
+        const char* traceKind = "use";                 // [TEMP] server-hitreg
 
         if (buffer->m_entries.empty())
         {
@@ -3495,6 +3499,7 @@ bool GameServer::simulatePlayerUpdate(world::IPlayer* player, float dt)
 
             if (hitreg::enabled())                      // [TEMP] [RETIRE-WHEN: server-hitreg]
                 hitreg::inputReplayed(player->getId(), replays > 29);
+            traceKind = replays > 29 ? "neutral" : "replay";   // [TEMP] server-hitreg
         }
         else
         {
@@ -3514,6 +3519,10 @@ bool GameServer::simulatePlayerUpdate(world::IPlayer* player, float dt)
         }
         applyProneOnlyReload(player, input);            // [CHOSEN, not recovered]
         chosen = &input;
+
+        if (hitreg::tracing(player->getId()))           // [TEMP] [RETIRE-WHEN: server-hitreg]
+            hitreg::traceTick(player, traceKind, buffer->m_currentInputIndex, buffer->size(),
+                              input.inputs);
     }
 
     const int status = gameLogic->getGameStatus();      // asked up to three times in the ELF
