@@ -1,5 +1,5 @@
 // [TEMP] [CHOSEN, not recovered] Opt-in grenade trajectory diagnostics for issue #20.
-// BF2_TRACE_GRENADES=1 records up to 16 M67 launches and 8192 lines per process.
+// BF2_TRACE_GRENADES=1 records up to 16 M67 or RGO launches and 8192 lines per process.
 // [RETIRE-WHEN: issue20-grenade-drift-diagnosed] Remove the helper and its call sites
 // after a joined-client trace identifies the cause and the resulting fix is validated.
 #pragma once
@@ -50,9 +50,8 @@ inline bool enabledByEnvironment()
     return value && value[0] == '1' && value[1] == '\0';
 }
 
-inline bool isM67(const char* name)
+inline bool nameEquals(const char* name, const char* expected)
 {
-    const char* expected = "ushgr_m67_projectile";
     while (*name && *expected)
     {
         const char c = *name >= 'A' && *name <= 'Z'
@@ -63,6 +62,13 @@ inline bool isM67(const char* name)
         ++expected;
     }
     return *name == '\0' && *expected == '\0';
+}
+
+// The M67 bounces; PR's RGO is an impact grenade (no bouncing, 1.4 s arming delay).
+inline bool isTracedTemplate(const char* name)
+{
+    return nameEquals(name, "ushgr_m67_projectile")
+        || nameEquals(name, "ruhgr_rgo_projectile");
 }
 
 inline Entry* find(const IObject* object)
@@ -91,6 +97,8 @@ inline bool selected(const IObject* object)
     return armed() && object && detail::find(object) != 0;
 }
 
+inline void log(const IObject* object, const char* event, const char* format, ...);
+
 // Selection never owns an object. Object IDs distinguish reused addresses; retire ends a launch.
 inline bool begin(const IObject* object)
 {
@@ -102,13 +110,14 @@ inline bool begin(const IObject* object)
     if (s.launches == 16 || s.lines == 8192)
         return false;
     const IObjectTemplate* objectTemplate = object->getTemplate();
-    if (!objectTemplate || !detail::isM67(objectTemplate->getName().c_str()))
+    if (!objectTemplate || !detail::isTracedTemplate(objectTemplate->getName().c_str()))
         return false;
     detail::Entry& entry = s.entries[s.launches];
     entry.object = object;
     entry.objectId = object->getObjectId();
     entry.serial = ++s.launches;
     entry.active = true;
+    log(object, "select", "template=%s", objectTemplate->getName().c_str());
     return true;
 }
 

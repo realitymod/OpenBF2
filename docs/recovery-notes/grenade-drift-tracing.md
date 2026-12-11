@@ -42,7 +42,7 @@ The enable setting is cached for the life of a process, so changing its parent t
 
 ## Read the log
 
-The diagnostic selects only the template named `ushgr_m67_Projectile`, case-insensitively. It admits at most 16 selections and writes at most 8192 rows per process. Rows append to an existing file and flush immediately; choose a fresh filename to separate runs. Logging and flushing can affect timing, so use short diagnostic runs rather than interpreting them as performance measurements.
+The diagnostic selects only the templates named `ushgr_m67_Projectile` and `ruhgr_rgo_Projectile` (PR's RGO impact grenade: no bouncing, 1.4 s arming delay), case-insensitively. Each selection first writes a `select` row with `template=<name>`, so mixed runs can be split by serial. It admits at most 16 selections and writes at most 8192 rows per process. Rows append to an existing file and flush immediately; choose a fresh filename to separate runs. Logging and flushing can affect timing, so use short diagnostic runs rather than interpreting them as performance measurements.
 
 Each row carries `tick`, object ID, network ID and a process-local selection serial. A zero network ID means no assigned cached network identity was observed. Serial numbers restart with each process and are not global identities.
 

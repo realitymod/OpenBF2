@@ -30,6 +30,7 @@
 #include "../IGameClient.h"
 #include "../../Core/System.h"                // WorldPref::getTickCount - the reader's profile residue
 #include "../GameLogic/ActionBuffer.h"        // m_currentInputIndex - updatePlayerControlObject
+#include "../GameServer/HitregStats.h"        // [TEMP] [RETIRE-WHEN: server-hitreg] the control-state trace
 
 #include "../Objects/IObjectTemplate.h"       // getId +0x44 / getName +0x2C / getClassID +0x10
 #include "../Objects/ObjectLayoutAccess.h"    // the +0x14 template read
@@ -676,6 +677,7 @@ bool GhostManager::writeControlObjectState(io::BitStream* stream)
     }
 
     // delta against the acknowledged baseline, or a fresh one
+    const bool sentDelta = m_baseLineIndex != -1 && m_deltasUntilBaseLine > 0;   // [TEMP] server-hitreg
     if (m_baseLineIndex != -1 && m_deltasUntilBaseLine > 0)
     {
         const unsigned int flag = 1;
@@ -849,6 +851,8 @@ bool GhostManager::writeControlObjectState(io::BitStream* stream)
         return false;
     }
 
+    if (m_player && hitreg::tracing(m_player->getId()))   // [TEMP] [RETIRE-WHEN: server-hitreg]
+        hitreg::traceControlState(m_player->getId(), m_actionBufferEntries, sentDelta);
     stream->m_byte38 = false;
     return true;
 }

@@ -39,6 +39,7 @@
 #include "../GameEvents/EnterVehicleEvent.h"   // enterVehicle replication
 #include "../Objects/GenericFireArmTemplate.h"     // [CHOSEN, not recovered] proneOnlyReload
 #include "../Objects/Weapons/GenericFireArm.h"
+#include "HitregStats.h"                    // [TEMP] [RETIRE-WHEN: server-hitreg]
 #include "../Objects/Game/Soldier.h"           // setLookUpDownAngle - the wired hook
 #include "../Objects/Game/KitTemplate.h"       // the two CreateKitEvent operands
 #include "../GameEvents/ExitVehicleEvent.h"    // exitVehicle replication
@@ -3189,6 +3190,28 @@ bool GameServer::isRecordingDemo() const
     return false;
 }
 
+// [TEMP] [CHOSEN, not recovered] [RETIRE-WHEN: server-hitreg] Input-queue experiments for the
+// hit-registration investigation, both off by default. server-trim-merge folds each trimmed input
+// into the next one (buttons ORed, mouse-look deltas added) instead of discarding it.
+// server-replay-zero-look replays an empty queue's last input without its mouse-look deltas, so a
+// late input does not turn the player twice. Axes 4/5 (PIMouseLookX/Y) are per-tick look deltas;
+// the other axes are control positions and keep the newest or replayed value.
+namespace {
+int* const s_trimMerge = Vars::getInt("server-trim-merge", 0);
+int* const s_replayZeroLook = Vars::getInt("server-replay-zero-look", 0);
+
+void mergeTrimmedAction(const PlayerAction& trimmed, PlayerAction& next)
+{
+    for (int axis = io::PIMouseLookX; axis <= io::PIMouseLookY; ++axis)
+    {
+        const int sum = next.m_axis[axis] + trimmed.m_axis[axis];
+        next.m_axis[axis] = static_cast<short>(std::max(-32767, std::min(32767, sum)));
+    }
+    next.m_buttonMaskLow  |= trimmed.m_buttonMaskLow;
+    next.m_buttonMaskHigh |= trimmed.m_buttonMaskHigh;
+}
+} // namespace
+
 // : for every connection with a player, trim its ActionBuffer down to sv.actionBufferMaxSize
 // entries (popping the front while larger) and resetTickCounter(); then clear the queued local
 // inputs. A connection without a Player advances to the next map node at 0x80B4BE0; it does not
@@ -3204,10 +3227,26 @@ void GameServer::clearPlayerActions()
         if (!player)
             continue;
 
+        // [TEMP] [CHOSEN, not recovered] [RETIRE-WHEN: server-hitreg]
+        if (hitreg::enabled())
+        {
+            const int queued = player->getActionBuffer()->size();
+            hitreg::trimCheck(player->getId(), queued, std::max(queued - maxSize, 0),
+                              player->getPing(), player->getInterpolationTime());
+        }
+        if (hitreg::tracing(player->getId()) && player->getActionBuffer()->size() > maxSize)
+            hitreg::traceTrim(player->getId(), player->getActionBuffer()->size(),
+                              player->getActionBuffer()->size() - maxSize);   // [TEMP] server-hitreg
+
         if (player->getActionBuffer()->size() > maxSize)             // something older than the newest?
         {
             while (player->getActionBuffer()->size() > maxSize)      // drop the oldest, latching it
-                player->getActionBuffer()->popFront();               // as current (inlined at 0x4557e6)
+            {                                                        // as current (inlined at 0x4557e6)
+                std::list<ActionBufferEntry>& entries = player->getActionBuffer()->m_entries;
+                if (*s_trimMerge)                                     // [TEMP] server-hitreg
+                    mergeTrimmedAction(entries.front().m_action, (++entries.begin())->m_action);
+                player->getActionBuffer()->popFront();
+            }
             player->resetTickCounter();                              // IPlayer +0xDC
         }
     }
@@ -3435,6 +3474,7 @@ bool GameServer::simulatePlayerUpdate(world::IPlayer* player, float dt)
     else
     {
         ActionBuffer* buffer = player->getActionBuffer();
+        const char* traceKind = "use";                 // [TEMP] server-hitreg
 
         if (buffer->m_entries.empty())
         {
@@ -3450,6 +3490,16 @@ bool GameServer::simulatePlayerUpdate(world::IPlayer* player, float dt)
             else
                 for (int i = 0; i <= 63; ++i)           // give up: neutral input
                     input.inputs[i] = 0.0f;
+
+            if (*s_replayZeroLook)                      // [TEMP] [RETIRE-WHEN: server-hitreg]
+            {
+                input.inputs[io::PIMouseLookX] = 0.0f;
+                input.inputs[io::PIMouseLookY] = 0.0f;
+            }
+
+            if (hitreg::enabled())                      // [TEMP] [RETIRE-WHEN: server-hitreg]
+                hitreg::inputReplayed(player->getId(), replays > 29);
+            traceKind = replays > 29 ? "neutral" : "replay";   // [TEMP] server-hitreg
         }
         else
         {
@@ -3463,9 +3513,16 @@ bool GameServer::simulatePlayerUpdate(world::IPlayer* player, float dt)
 
             buffer->m_entries.erase(buffer->m_entries.begin());
             buffer->m_replayCount = 0;                  // a real action resets the run
+
+            if (hitreg::enabled())                      // [TEMP] [RETIRE-WHEN: server-hitreg]
+                hitreg::inputConsumed(player->getId());
         }
         applyProneOnlyReload(player, input);            // [CHOSEN, not recovered]
         chosen = &input;
+
+        if (hitreg::tracing(player->getId()))           // [TEMP] [RETIRE-WHEN: server-hitreg]
+            hitreg::traceTick(player, traceKind, buffer->m_currentInputIndex, buffer->size(),
+                              input.inputs);
     }
 
     const int status = gameLogic->getGameStatus();      // asked up to three times in the ELF
@@ -3985,6 +4042,14 @@ void GameServer::sendRadioMessageToAI(IEventWrapper&, int)
 // which receives sender, message, channel name, and flags.
 void GameServer::handleStringReceivedEvent(StringReceivedEvent* event, void*)
 {
+    // [TEMP] [CHOSEN, not recovered] [RETIRE-WHEN: server-hitreg] A player's "!hr <note>" chat
+    // line marks good or bad hit registration in the log and goes no further.
+    if (event->m_channel != 12 && event->m_channel != 13
+        && hitreg::chatMark(world::playerManager->getPlayerFromId(event->m_senderId),
+                            std::string(reinterpret_cast<const char*>(event->m_message),
+                                        event->m_messageLength)))
+        return;
+
     const int senderId = event->m_senderId;                                  // +0x1C
     if (static_cast<unsigned int>(event->m_channel - 12) <= 1u)              // 12 or 13
         event->m_senderId = -1;
