@@ -68,7 +68,7 @@ rem configuration of the shared source; see Code\Build\renddx9.cmd.
 set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W3 /Z7 ^
  /I "%EXT%" /I "%EXT%\gameswf" ^
  /DBF2_IMAGE_SWIFFPLAYER %PLUGIN_ABI% /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE ^
- /wd4100 /wd4127 /wd4244 /wd4267 /wd4291 /wd4305 /wd4996
+ /wd4100 /wd4127 /wd4244 /wd4267 /wd4291 /wd4305 /wd4996 %BF2_PLUGIN_CFLAGS%
 
 echo   Native host ABI, CRT=%CRT%
 echo   CODE=%CODE%

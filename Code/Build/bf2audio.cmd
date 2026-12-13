@@ -72,7 +72,7 @@ rem /DNDEBUG         - the shipped image is a release build: no CRT asserts.
 set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W3 /Z7 ^
  %VORBIS_INC% ^
  /DBF2_IMAGE_BF2AUDIO %PLUGIN_ABI% %VORBIS_DEF% /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE ^
- /wd4100 /wd4127 /wd4244 /wd4267 /wd4291 /wd4305 /wd4996
+ /wd4100 /wd4127 /wd4244 /wd4267 /wd4291 /wd4305 /wd4996 %BF2_PLUGIN_CFLAGS%
 
 echo   Native host ABI, CRT=%CRT%
 echo   CODE=%CODE%
@@ -128,7 +128,7 @@ for %%F in (%SOURCES%) do (
 rem The Ogg Vorbis decoder (C, third-party: no image define, no BuildConfig, its own warning set).
 if "%VORBIS_ON%"=="1" (
     set CFLAGS=/nologo /c %CRT% /W3 /Z7 /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE ^
-     /I "%OGG%\include" /I "%VORBIS%\include" /I "%VORBIS%\lib" /wd4018 /wd4101 /wd4146 /wd4244 /wd4267 /wd4305 /wd4700 /wd4996
+     /I "%OGG%\include" /I "%VORBIS%\include" /I "%VORBIS%\lib" /wd4018 /wd4101 /wd4146 /wd4244 /wd4267 /wd4305 /wd4700 /wd4996 %BF2_PLUGIN_CFLAGS%
     for %%F in ("%OGG%\src\bitwise.c" "%OGG%\src\framing.c" "%VORBIS%\lib\analysis.c" "%VORBIS%\lib\bitrate.c" "%VORBIS%\lib\block.c" ^
                 "%VORBIS%\lib\codebook.c" "%VORBIS%\lib\envelope.c" "%VORBIS%\lib\floor0.c" "%VORBIS%\lib\floor1.c" "%VORBIS%\lib\info.c" ^
                 "%VORBIS%\lib\lookup.c" "%VORBIS%\lib\lpc.c" "%VORBIS%\lib\lsp.c" "%VORBIS%\lib\mapping0.c" "%VORBIS%\lib\mdct.c" ^
