@@ -1831,7 +1831,8 @@ void* EffectManager::compileEffect(const vc71::string& name, int unused, void** 
             for (unsigned int i = 0; i < size; ++i)
                 bytes[i] = static_cast<char>(bytes[i] ^ static_cast<char>(i));
 
-            const unsigned long createFlags = flags | (m_byte62 ? 0x800u : 0u);
+            const unsigned long createFlags = flags | (m_byte62 ? 0x800u : 0u)
+                                               | kD3dxFxLargeAddressAware;
             const long hr = D3DXCreateEffect(
                 m_device,
                 ::renddx9abi::d3dxSlot<RaBufGetPointerFn>(buffer, 0x0C)(buffer),
@@ -1932,7 +1933,8 @@ void* EffectManager::compileEffect(const vc71::string& name, int unused, void** 
                 if (!blob)
                     continue;
 
-                const unsigned long createFlags = flags | (m_byte62 ? 0x800u : 0u);
+                const unsigned long createFlags = flags | (m_byte62 ? 0x800u : 0u)
+                                               | kD3dxFxLargeAddressAware;
                 raRelease(errors);
 
                 const long hr = D3DXCreateEffect(

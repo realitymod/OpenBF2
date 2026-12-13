@@ -174,9 +174,12 @@ TextureAtlasBuilder uses its own static CRT and legacy float rounding to preserv
 output. It does not transfer ownership of CRT allocations across the DLL boundary;
 callback string references are borrowed. The rebuilt plugins
 do not depend on `Memory.dll`, `msvcr71.dll`, or `msvcp71.dll`.
-The renderer and atlas scripts can use the April 2005 DirectX SDK (D3DX version 25)
-through `DXSDK_DIR`; they also have a no-SDK import-library fallback. The runtime still
-needs the matching `d3dx9_25.dll`. Client runtime dependencies also include the game's
+The renderer links `d3dx9_43.dll` (June 2010, the last D3DX9) through an import library
+generated from `Code/RendDX9Abi/D3dx9_43.def`, as PR's shipped RendDX9 does, so its effects can
+be created large-address-aware; it still loads `d3dx9_24.dll` at run time for the effect compiler.
+The atlas script can use the April 2005 DirectX SDK (D3DX version 25) through `DXSDK_DIR`, with a
+no-SDK fallback, and needs `d3dx9_25.dll`. The runtime needs `d3dx9_24.dll`, `d3dx9_25.dll` and
+`d3dx9_43.dll` (`winetricks d3dx9` installs all of them). Client runtime dependencies also include the game's
 Bink and Novint components, TextureAtlasBuilder, and an OpenAL provider for audio.
 The audio build uses vendored Ogg/Vorbis by default; setting `BF2AUDIO_NO_VORBIS` omits it.
 

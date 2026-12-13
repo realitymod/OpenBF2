@@ -503,6 +503,10 @@ struct ShaderManagerDefines
 ShaderManagerDefines shaderManagerDefines(void* shaderManager);
 void*         shaderManagerInclude(void* shaderManager);
 unsigned long shaderManagerEffectFlags(void* shaderManager);
+// [CHOSEN, not recovered] D3DXFX_LARGEADDRESSAWARE for every D3DXCreateEffect: the client is
+// large-address-aware and RendDX9 binds d3dx9_43, as PR's renddx9LAA does. Not passed to the
+// d3dx9_24 effect compiler, which predates the flag.
+const unsigned long kD3dxFxLargeAddressAware = 0x20000ul;
 void*         renderDevice();
 void*         compileEffectFromFile(const char* rawPath);   // Effect.cpp, sub_1001E010
 void*         shaderManagerGetEffect(void* shaderManager, const char* rawPath);

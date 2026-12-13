@@ -32,22 +32,10 @@ rem Agent/CI isolation keeps builds out of another contributor's directories.
 if defined BF2_RENDDX9_OUT set OUT=%BF2_RENDDX9_OUT%
 if defined BF2_RENDDX9_BIN set BIN=%BF2_RENDDX9_BIN%
 
-rem Prefer the stock import library from the exact SDK generation BF2 used.  Do not silently take
-rem a later d3dx9.lib: the June 2010 SDK's library names d3dx9_43.dll, while retail RendDX9 names
-rem d3dx9_25.dll.  Keep the narrow .def-generated library as the reproducible no-SDK fallback.
-set "DXSDK_2005_ROOT="
-set "DXSDK_CANDIDATE="
-if defined DXSDK_DIR for %%I in ("%DXSDK_DIR%\.") do set "DXSDK_CANDIDATE=%%~fI"
-if defined DXSDK_CANDIDATE if exist "%DXSDK_CANDIDATE%\Include\d3dx9core.h" (
-    findstr /c:"#define D3DX_SDK_VERSION 25" "%DXSDK_CANDIDATE%\Include\d3dx9core.h" >nul 2>&1
-    if not errorlevel 1 if exist "%DXSDK_CANDIDATE%\Lib\x86\d3dx9.lib" set "DXSDK_2005_ROOT=%DXSDK_CANDIDATE%"
-)
-if not defined DXSDK_2005_ROOT if exist "C:\Program Files (x86)\Microsoft DirectX 9.0 SDK (April 2005)\Include\d3dx9core.h" (
-    findstr /c:"#define D3DX_SDK_VERSION 25" "C:\Program Files (x86)\Microsoft DirectX 9.0 SDK (April 2005)\Include\d3dx9core.h" >nul 2>&1
-    if not errorlevel 1 if exist "C:\Program Files (x86)\Microsoft DirectX 9.0 SDK (April 2005)\Lib\x86\d3dx9.lib" set "DXSDK_2005_ROOT=C:\Program Files (x86)\Microsoft DirectX 9.0 SDK (April 2005)"
-)
-set "D3DX25_LIB=%OUT%\d3dx9_25.lib"
-if defined DXSDK_2005_ROOT set "D3DX25_LIB=%DXSDK_2005_ROOT%\Lib\x86\d3dx9.lib"
+rem [CHOSEN, not recovered] RendDX9 binds d3dx9_43.dll like PR's shipped RendDX9 (renddx9LAA):
+rem effects are created with D3DXFX_LARGEADDRESSAWARE, which d3dx9_25 lacks. The import library is
+rem generated from RendDX9Abi\D3dx9_43.def, so no DirectX SDK is needed.
+set "D3DX_LIB=%OUT%\d3dx9_43.lib"
 
 rem /MD - shares the rebuilt client's native CRT/STL ABI; BfMemory's native branch does
 rem   keep the global replacements, but routes them to that shared CRT and never references
@@ -75,18 +63,12 @@ del /q "%OUT%\*.log" >nul 2>&1
 rem ---------------------------------------------------------------------------
 rem STEP 1 - import libraries.
 rem
-rem Build the Bink import library. D3DX uses the exact April 2005 SDK library when present,
-rem or manufactures the same
-rem d3dx9_25.dll binding from the retained .def when that SDK is absent.
+rem Build the Bink import library and the d3dx9_43.dll binding from its .def.
 rem ---------------------------------------------------------------------------
 set LIB_BAD=0
-if defined DXSDK_2005_ROOT (
-    >"%OUT%\lib.log" echo [D3DX] official April 2005 SDK import library: "%D3DX25_LIB%"
-) else (
-    >"%OUT%\lib.log" echo [D3DX] exact SDK absent; generating d3dx9_25.lib from D3dx9_25.def
-    lib /nologo /def:"%ABI%\D3dx9_25.def" /machine:x86 /out:"%D3DX25_LIB%" >>"%OUT%\lib.log" 2>&1
-    if errorlevel 1 set LIB_BAD=1
-)
+>"%OUT%\lib.log" echo [D3DX] generating d3dx9_43.lib from D3dx9_43.def
+lib /nologo /def:"%ABI%\D3dx9_43.def" /machine:x86 /out:"%D3DX_LIB%" >>"%OUT%\lib.log" 2>&1
+if errorlevel 1 set LIB_BAD=1
 echo [1/4] import libraries - native ABI, no Memory.dll
 lib /nologo /def:"%ABI%\binkw32.def" /machine:x86 /out:"%OUT%\binkw32.lib" >>"%OUT%\lib.log" 2>&1
 if errorlevel 1 set LIB_BAD=1
@@ -282,7 +264,7 @@ link /nologo /DLL /MACHINE:X86 /BASE:0x10000000 /DEBUG ^
      /PDB:"%BIN%\RendDX9.pdb" ^
      /IMPLIB:"%OUT%\RendDX9.lib" ^
      /MAP:"%OUT%\RendDX9.map" ^
-     "%OUT%\*.obj" "%D3DX25_LIB%" "%OUT%\binkw32.lib" "%OUT%\TextureAtlasBuilder.lib" kernel32.lib user32.lib d3d9.lib > "%OUT%\link.log" 2>&1
+     "%OUT%\*.obj" "%D3DX_LIB%" "%OUT%\binkw32.lib" "%OUT%\TextureAtlasBuilder.lib" kernel32.lib user32.lib d3d9.lib > "%OUT%\link.log" 2>&1
 if errorlevel 1 (
     echo   LINK FAILED - see "%OUT%\link.log"
     type "%OUT%\link.log"
