@@ -2650,8 +2650,13 @@ void StaticMesh::drawVanilla()
                     entry->lighting.overGrowthAmbient.value[2] = packed[2];
                     entry->lighting.overGrowthAmbient.value[3] = packed[3];
 
-                    IBase* const found =
-                        classManager->getSingleton(renddx9abi::HostString("WindManager"));
+                    // [CHOSEN, not recovered] Retail looks the singleton up per draw; PR's bindiff
+                    // performance_changes (RendDX9 0x100FD72A) reads it directly. Look it up once:
+                    // the WindManager lives for the whole process.
+                    static IBase* cachedWind = 0;
+                    if (!cachedWind)
+                        cachedWind = classManager->getSingleton(renddx9abi::HostString("WindManager"));
+                    IBase* const found = cachedWind;
                     world::WindManager* const wind =
                         static_cast<world::WindManager*>(static_cast<void*>(found));
                     op.windSpeed.value = wind->getWindSpeed(
