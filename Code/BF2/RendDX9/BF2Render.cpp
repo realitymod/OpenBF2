@@ -2939,6 +2939,12 @@ bool rendererGetDrawHud()
 
 void rendererSetDrawHud(bool on)
 {
+    // [CHOSEN, not recovered] PR's bindiff DisableDrawHud (RendDX9 0x1005D3EA) makes
+    // renderer.drawHud do nothing; the PR launcher restores it unless the launch is Online (LA
+    // patch 9). Here it is refused while joined to a remote server (GSIsServer false, set by
+    // joinServer) and works in the menu, single player and on a server this client hosts.
+    if (!readBoolSetting("GSIsServer", true))
+        return;
     static_cast<unsigned char*>(g_rendererBase)[1713] = on;
 }
 
