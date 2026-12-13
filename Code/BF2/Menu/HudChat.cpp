@@ -94,7 +94,12 @@ void HudChat::addGameMessage(std::wstring text, world::IPlayer* player, int team
 }
 void HudChat::addPlayerMessage(std::wstring text, world::IPlayer* player, int)
 {
-    if (player && hudManager->isPlayerIgnored(player->getId())) return;
+    // [CHOSEN, not recovered] PR bindiff CrashChatFromDisconnectedPlayer (PRBF2.exe 0x79F3F3):
+    // retail names the sender unconditionally below and crashes without one. Chat is resolved by
+    // sender id when it is displayed, so the backlog shown after loading can name players who left
+    // meanwhile (and a sender without a local player relays as -1). Drop those messages, as PR does.
+    if (!player) return;
+    if (hudManager->isPlayerIgnored(player->getId())) return;
     m_remaining[0] = m_duration[0];
     const int capacity = m_capacity[0];
     std::wstring stripped, formatted;
