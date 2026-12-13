@@ -9,6 +9,9 @@
 #include <iostream>      // std::cerr - displayErrorWindow's "FATAL ERROR: " line
 #include <set>           // sStoredCaptions - the dead caption set, 0x8AACC24
 #include <sstream>       // the callback's message building
+#if !DEDICATED && defined(_WIN32)
+#include <windows.h>     // MessageBoxA - the client's displayErrorWindow
+#endif
 
 #include "../../IO/Console/Console.h"   // io::mainConsole / OldConsole::output, getWorkingFile
 #include "../../IO/File/File.h"         // io::File - the two log-file members
@@ -177,7 +180,23 @@ void BF2Log::displayErrorWindow(const std::string& text, DebugType type)
     if (type == DebugTypeError || *Vars::getInt("hack-ignore-asserts", 0) != 1)
     {
         std::cerr << "FATAL ERROR: " << text << std::endl;
+#if !DEDICATED && defined(_WIN32)
+        // The client form, BF2.exe 0x44A060. Retail skipped the box and returned while the
+        // renderer was fullscreen. [CHOSEN, not recovered] PR's bindiff FullScreenMessageBox
+        // (PRBF2.exe 0x44A0D3) always shows it; the stderr line above keeps the error in the log.
+        const int choice = MessageBoxA(0, text.c_str(), "BF2 Error",
+                                       MB_CANCELTRYCONTINUE | MB_ICONERROR);
+        if (choice == IDTRYAGAIN)
+        {
+            __debugbreak();
+            return;
+        }
+        if (choice == IDCONTINUE)
+            return;
+        exit(42);
+#else
         exit(1);
+#endif
     }
 }
 
