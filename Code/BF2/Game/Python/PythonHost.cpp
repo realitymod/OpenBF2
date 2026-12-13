@@ -1014,6 +1014,7 @@ PyObject* pmgr_p_set(PyObject*, PyObject*);
 PyObject* pmgr_p_getInput(PyObject*, PyObject*);            //   [CHOSEN, not recovered]
 PyObject* pmgr_p_setIgnoreCombatArea(PyObject*, PyObject*); //   [CHOSEN, not recovered]
 PyObject* pmgr_p_getLatency(PyObject*, PyObject*);          //   [CHOSEN, not recovered]
+PyObject* pmgr_p_setSpawnBlock(PyObject*, PyObject*);       //   [CHOSEN, not recovered]
 PyObject* pmgr_getScore(PyObject*, PyObject*);
 PyObject* pmgr_setScore(PyObject*, PyObject*);
 PyObject* pmgr_enableScoreEvents(PyObject*, PyObject*);
@@ -1314,7 +1315,9 @@ PyObject* pmgr_p_get(PyObject*, PyObject* args)
     if (key == "team")        return PyInt_FromLong(player->getTeam());
     if (key == "suicide")     return PyInt_FromLong(player->getSuicide() != 0);
     if (key == "ping")        return PyInt_FromLong(player->getPing());
-    if (key == "tts")         return PyFloat_FromDouble(player->getTimeToSpawn());
+    if (key == "tts")         return PyFloat_FromDouble(static_cast<Player*>(player)->isSpawnBlocked()   // [CHOSEN, not recovered]
+                                                    ? static_cast<Player*>(player)->getPausedTimeToSpawn()
+                                                    : player->getTimeToSpawn());
     if (key == "sqid")        return PyInt_FromLong(player->getSquadId());
     if (key == "isql")        return PyInt_FromLong(player->getIsSquadLeader() != 0);
     if (key == "commander")   return PyInt_FromLong(player->getIsCommander() != 0);
@@ -1423,6 +1426,13 @@ PyObject* pmgr_p_set(PyObject*, PyObject* args)
     {
         double seconds = 0.0;
         if (py_arg<double>(args, 2, seconds)) return 0;
+        // [CHOSEN, not recovered] A spawn-blocked player's timer is paused; the new time waits.
+        if (static_cast<Player*>(player)->isSpawnBlocked())
+        {
+            static_cast<Player*>(player)->setPausedTimeToSpawn(static_cast<float>(seconds));
+            Py_INCREF(Py_None);
+            return Py_None;
+        }
         const int ticks = static_cast<int>(30.0 * seconds);
         player->setSpawnAtTick(static_cast<unsigned int>(WorldPref::getTickCount() + ticks));
     }
@@ -1531,6 +1541,36 @@ PyObject* pmgr_p_setIgnoreCombatArea(PyObject*, PyObject* args)
     }
 
     static_cast<Player*>(player)->setIgnoresCombatArea(ignore != 0);
+    Py_INCREF(Py_None);
+    return Py_None;
+}
+
+// [CHOSEN, not recovered] Project Reality's spawn blocking; not a retail host method.
+// host.pmgr_p_setSpawnBlock(playerId, category, reason): category 0 is the kit, 1 the spawn point;
+// a nonzero reason blocks a dead human player's spawn and pauses the timer, 0 clears the category.
+// The client is told the shown reason (kit first) when it changes. Raises RuntimeError for an
+// unknown player or category.
+PyObject* pmgr_p_setSpawnBlock(PyObject*, PyObject* args)
+{
+    int playerId;
+    int category;
+    int reason;
+    if (py_arg<int>(args, 0, playerId) + py_arg<int>(args, 1, category) + py_arg<int>(args, 2, reason))
+        return 0;
+
+    world::IPlayer* const player = world::playerManager->getPlayerFromId(playerId);
+    if (!player)
+    {
+        PyErr_SetString(PyExc_RuntimeError, "no such player");
+        return 0;
+    }
+    if (category < 0 || category >= Player::SpawnBlockCategoryCount)
+    {
+        PyErr_SetString(PyExc_RuntimeError, "no such spawn block category");
+        return 0;
+    }
+
+    setPlayerSpawnBlock(static_cast<Player*>(player), category, reason);
     Py_INCREF(Py_None);
     return Py_None;
 }
@@ -2443,6 +2483,7 @@ PyMethodDef method_table[] =
     { "pmgr_p_getInput",             pmgr_p_getInput,                    METH_VARARGS, 0 },   // [CHOSEN, not recovered]
     { "pmgr_p_setIgnoreCombatArea",  pmgr_p_setIgnoreCombatArea,         METH_VARARGS, 0 },   // [CHOSEN, not recovered]
     { "pmgr_p_getLatency",           pmgr_p_getLatency,                  METH_VARARGS, 0 },   // [CHOSEN, not recovered]
+    { "pmgr_p_setSpawnBlock",        pmgr_p_setSpawnBlock,               METH_VARARGS, 0 },   // [CHOSEN, not recovered]
     { "pmgr_getScore",               pmgr_getScore,                      METH_VARARGS, 0 },
     { "pmgr_setScore",               pmgr_setScore,                      METH_VARARGS, 0 },
     { "pmgr_enableScoreEvents",      pmgr_enableScoreEvents,             METH_VARARGS, 0 },

@@ -21,6 +21,11 @@ void showHudVariableFor(const std::string& name, float seconds);
 // Clears the variables whose showHudVariableFor deadline has passed. Called once per input pump.
 void updateTimedHudVariables();
 
+// Applies a PR game-logic event 10 value from the server. The low 16 bits select the event:
+// 0x102 is the spawn block reason in the high 16 bits, shown through SpawnBlock and SpawnReady
+// (reason 0x10, no spawn point selected, clears SpawnReady instead). Other values are ignored.
+void handlePrGameEvent(unsigned int value);
+
 } } }
 #endif
 #endif

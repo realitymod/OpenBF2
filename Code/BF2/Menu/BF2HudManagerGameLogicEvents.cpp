@@ -4,6 +4,7 @@
 #if !DEDICATED
 #include "HudKitSelection.h"
 #include "HudQuestionManager.h"
+#include "PrHudVariables.h"
 #include "../Core/Debug.h"
 #include "../Core/Ids.h"
 #include "../Core/StringUtil.h"
@@ -41,7 +42,8 @@ const char* const hudSource = "C:\\dice\\Projects\\BF2Branches\\Patch_1_50\\Code
 // whole Replenish case (0x755055) with a store of the raw value into a 32-entry ring
 // (0xA3C104, cursor 0xA3C100) and returns, because PR's server scripts send their own encodings on
 // it (spawn block 0x102, black screen 0x103, sounds 0x104/0x105, ...). Retail's switch would assert
-// on them. The ring keeps PRBF2's behaviour; the decoders that read it are separate client tasks.
+// on them. The ring keeps PRBF2's behaviour; hud::handlePrGameEvent decodes the values the client
+// implements so far.
 // [RETIRE-WHEN: pr-event10-decoders] once the client decodes PR's event-10 encodings (T4.3, T4.6,
 // T4.13, T5.7, T5.8, T5.9, T8.15, T8.19) and a PR map loads without the retail Replenish asserts.
 unsigned int g_prGameEventRing[32];
@@ -232,6 +234,7 @@ void BF2HudManager::handleGameLogicEvent(unsigned int id, EventNode*, void* data
     case 10:
         g_prGameEventRing[g_prGameEventCursor] = eventValue<unsigned int>(data);
         g_prGameEventCursor = (g_prGameEventCursor + 1) & 31;
+        handlePrGameEvent(eventValue<unsigned int>(data));     // [CHOSEN, not recovered]
         return;
     case 9: case 11: case 12: {
         IPlayer* local = playerManager->getLocalHumanPlayer();
