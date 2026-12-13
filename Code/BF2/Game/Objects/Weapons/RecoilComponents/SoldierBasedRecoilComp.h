@@ -40,9 +40,23 @@ public:
     virtual void disable();
     virtual void reset();
 
+#if !DEDICATED
+    // [CHOSEN, not recovered] Project Reality's client (rhooks getRecoilHook.cpp) records the
+    // first-person player's random recoil per tick while the soldier handles live input, and every
+    // other read (prediction replay, animation) reuses the recorded value. The soldier sets this
+    // around its live recoil reads.
+    static void setLiveInputSample(bool live) { s_liveInputSample = live; }
+#endif
+
 private:
     void calcRecoil();
-    float getRecoil(float recoil);
+    float getRecoil(float recoil, bool yaw);
+
+#if !DEDICATED
+    static bool  s_liveInputSample;
+    static float s_pitchRecoilHistory[32];
+    static float s_yawRecoilHistory[32];
+#endif
 
     /* +0x5C */ int m_soldierRefCount;
     // Retail deliberately leaves the complete ten-entry history untouched in its constructor.

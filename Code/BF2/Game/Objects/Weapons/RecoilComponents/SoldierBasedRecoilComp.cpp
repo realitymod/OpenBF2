@@ -136,14 +136,20 @@ void SoldierBasedRecoilComp::calcRecoil()
                 * getRecoilForceModifier();
 }
 
+#if !DEDICATED
+bool  SoldierBasedRecoilComp::s_liveInputSample = false;
+float SoldierBasedRecoilComp::s_pitchRecoilHistory[32];
+float SoldierBasedRecoilComp::s_yawRecoilHistory[32];
+#endif
+
 float SoldierBasedRecoilComp::getPitchRecoil()
 {
-    return getRecoil(m_pitchRecoil);
+    return getRecoil(m_pitchRecoil, false);
 }
 
 float SoldierBasedRecoilComp::getYawRecoil()
 {
-    return getRecoil(m_yawRecoil);
+    return getRecoil(m_yawRecoil, true);
 }
 
 // [CHOSEN, not recovered] Project Reality's cumulative recoil. Retail samples the graph for the
@@ -154,7 +160,10 @@ float SoldierBasedRecoilComp::getYawRecoil()
 // [RETIRE-WHEN: rhooks-recoil] Also computed by the PR client's rhooks (getRecoilHook.cpp), which
 // predicts with exactly this formula and without getDevMod. Keep it identical while old clients
 // connect.
-float SoldierBasedRecoilComp::getRecoil(float recoil)
+// The dedicated server follows PR's server (realitymemory), which returns early once the newest
+// shot is older than the graph. The client follows rhooks, which has no early return: during a
+// prediction replay the newest shot can lie after the replayed tick, and older shots still count.
+float SoldierBasedRecoilComp::getRecoil(float recoil, bool yaw)
 {
     if (recoil == 0.0f)
         return 0.0f;
@@ -166,8 +175,24 @@ float SoldierBasedRecoilComp::getRecoil(float recoil)
     const std::vector<float>& graph = getRecoilVector();
     const unsigned int frames = static_cast<unsigned int>(graph.size());
     const unsigned int now = static_cast<unsigned int>(WorldPref::getTickCount());
+#if DEDICATED
+    (void)yaw;
     if (now - m_recoilTicks[newest] > frames)
         return 0.0f;
+#else
+    // The ring of shot ticks is not rolled back for a replay, but the random sample must match
+    // what the live step used, so a first-person weapon replays its recorded sample.
+    GenericFireArm* const weapon = reinterpret_cast<GenericFireArm*>(m_initObject);
+    if (weapon && weapon->is1P())
+    {
+        float* const history = yaw ? s_yawRecoilHistory : s_pitchRecoilHistory;
+        float& sample = history[now % 32];
+        if (s_liveInputSample)
+            sample = recoil;
+        else
+            recoil = sample;
+    }
+#endif
 
     float sum = 0.0f;
     for (int i = 0; i < 10; ++i)
