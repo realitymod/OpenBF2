@@ -204,13 +204,13 @@ bool BF2HudManager::filterPlayerInput(io::PlayerInput& input)
     if (canSelect && (getMode() == 0 || getMode() == 10) && m_field148) {
         if (playerInputPressed(input, 60)) {
             if (getMode() != 10) {
-                m_field148->m_duration = 2.0f;
+                m_field148->m_duration = kWeaponSelectDuration;
                 setMode(10, true);
             }
             m_field148->selectNext(0);
         } else if (playerInputPressed(input, 61)) {
             if (getMode() != 10) {
-                m_field148->m_duration = 2.0f;
+                m_field148->m_duration = kWeaponSelectDuration;
                 setMode(10, true);
             }
             m_field148->selectPrevious(0);

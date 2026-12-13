@@ -54,6 +54,11 @@ class HudMessages;
 // [INFERRED] record name; complete7B0AF0 walks12-byte values and decrements+8.
 struct HudPendingRequest { int squad, type; float remaining; };
 
+// [CHOSEN, not recovered] Seconds the weapon-select list stays up after a mouse-wheel or vehicle
+// weapon switch; retail uses 2.0. PR's bindiff FastShowWeaponSelect sets 0.5 for the wheel
+// (PRBF2.exe 0x75367B, 0x7536C8); the vehicle switch uses it too.
+const float kWeaponSelectDuration = 0.5f;
+
 class BF2HudManager : public io::IInputFilter, public IEventListener
 {
 public:

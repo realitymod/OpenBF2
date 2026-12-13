@@ -112,7 +112,7 @@ void BF2HudManager::handleHudEvent(unsigned int id, EventNode*, void* data)
         const int first = eventValue<int>(data), second = eventValue<int>(data, 4);
         if (hudVehicleInformation && hudVehicleInformation->canSelectWeapon(false)) {
             if (first == -1 || second == -1) return;
-            m_field148->m_duration = 2.0f;
+            m_field148->m_duration = kWeaponSelectDuration;
             setMode(10, true);
         }
         if (getMode() != 10) return;
