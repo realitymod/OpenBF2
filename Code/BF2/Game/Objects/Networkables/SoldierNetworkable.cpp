@@ -1540,7 +1540,33 @@ void SoldierNetworkable::setNetUpdate(io::BitStream& stream, float updateTime, b
             }
         }
 
+#if DEDICATED
         soldier->enableItem(static_cast<char>(rec->itemIndex));   // the index truncated to a char
+#else
+        // [CHOSEN, not recovered] PR bindiff enableItemCrash (PRBF2.exe 0x5A8D8C) turns
+        // Soldier::enableItem's fatal "wrong index" assert into `return false`. The index it
+        // guards against arrives here: the server's active slot can name an item the client has not
+        // created yet. Skip it for this update instead (the next one repeats it) and keep the assert
+        // for genuine logic errors.
+        const bool validIndex = rec->itemIndex == -1
+            || (rec->itemIndex > 0
+                && rec->itemIndex < static_cast<int>(soldier->m_itemObjects.size()));
+        if (validIndex)
+        {
+            soldier->enableItem(static_cast<char>(rec->itemIndex));   // the index truncated to a char
+        }
+        else
+        {
+            static bool reported = false;
+            if (!reported)
+            {
+                reported = true;
+                std::fprintf(stderr, "[enableItemCrash] skipped remote item switch to slot %d of %u\n",
+                             rec->itemIndex, static_cast<unsigned>(soldier->m_itemObjects.size()));
+                std::fflush(stderr);
+            }
+        }
+#endif
 
         const int activeIndex = soldier->m_activeItemIndex;
         soldier->m_weaponStowed = rec->weaponStowed != 0;         // the second store - shipped
