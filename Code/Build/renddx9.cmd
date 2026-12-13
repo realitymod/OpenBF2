@@ -61,7 +61,7 @@ rem /DDEDICATED=0 + /FI Core\BuildConfig.h, 2026-09-02: the IMAGE define. This D
 rem configuration of the shared source, so client-only regions under #if !DEDICATED are compiled here and
 rem the header errors if a compile line forgets to say which image it builds.
 set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W4 /wd4100 /wd4127 /Zi /FS ^
- /DBF2_IMAGE_RENDDX9 %PLUGIN_ABI% /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /D_CRT_SECURE_NO_WARNINGS /Fd"%OUT%\RendDX9.pdb"
+ /DBF2_IMAGE_RENDDX9 %PLUGIN_ABI% /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /D_CRT_SECURE_NO_WARNINGS /Fd"%OUT%\RendDX9.pdb" %BF2_PLUGIN_CFLAGS%
 rem BF2_RENDDX9_EDITOR=1 (set only by Code\Tools\BF2Editor\renddx9_for_editor.cmd): the editor's own
 rem flavour. /DBF2_IMAGE_EDITOR=1 admits the editor-only regions of shared RendDX9 TUs (AGENTS.md, Editor
 rem front: editor-only needs in shared code go behind the editor image define, never into game behaviour).
