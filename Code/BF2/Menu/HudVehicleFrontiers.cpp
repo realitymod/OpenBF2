@@ -540,7 +540,9 @@ void HudVehicleInformation::updateVehicleAngles(world::IObject* vehicle)
             if (world::IObject* const weapon = seatPco->getActiveWeapon(0))
             {
                 const Mat4& wm = weapon->getAbsoluteTransformation();   // PE +0x80
-                m_vehicleTurretAngle = static_cast<float>(              // +0x1CC
+                // [CHOSEN, not recovered] Negated: PR's shipped VehicleTurretAngleChangeSign
+                // (PRBF2.exe 0x78CD83, fchs) so PR's HUD turret marker turns with the turret.
+                m_vehicleTurretAngle = -static_cast<float>(             // +0x1CC
                     std::atan2(static_cast<double>(wm.m[8]), static_cast<double>(wm.m[10]))
                     - static_cast<double>(m_vehicleAngle));
             }
