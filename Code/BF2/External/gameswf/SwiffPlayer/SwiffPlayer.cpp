@@ -2335,8 +2335,9 @@ void as_general_getListEntries(const gameswf::fn_call& fn)
     }
     if (tok[0] == "serverListLAN")
     {
-        // LAN rows accept only gpm_cq/gpm_coop, without a max-player gate or icon columns.
-        // Filtered modes consume no window slot; total remains the full browser record count.
+        // LAN rows have no max-player gate or icon columns. [CHOSEN, not recovered] Retail also
+        // skips every mode but gpm_cq/gpm_coop; PR's bindiff SwiffPlayerShowAllLanServers
+        // (SwiffPlayer.dll 0x100237B4) lists all of them, so PR's other modes show up on LAN.
         // Preserve repeated mod-info lookups for the mode display name.
         IModInfo* modInfo = static_cast<IModInfo*>(h->getModInfo());                     // +0x120
         r.begin();
@@ -2351,10 +2352,6 @@ void as_general_getListEntries(const gameswf::fn_call& fn)
                     h->getServerList(std::string("lan"))->getRecords();                  // every pass
                 if (recs->records.empty()) continue;
                 const ServerBrowserEntry& e = recs->records[index].entry;
-                const bool coop = ::_stricmp(e.gameMode.c_str(), "gpm_coop") == 0;
-                const bool conquest = ::_stricmp(e.gameMode.c_str(), "gpm_cq") == 0;
-                if (!conquest && !coop) continue;
-
                 const IModInfo::Mod* mod = modInfo->getModFromName(e.gameVariant);       // +0x2C
                 const std::string mapPath = modInfo->getMapPathFromMap(mod, e.mapName);     // PE +0x40
                 const IModInfo::Map* knownMap = modInfo->findMapFromMod(mod, mapPath);      // +0x28
