@@ -60,8 +60,8 @@ bool BF2HudManager::sendSayAll() // 7B3530, complete209 instructions
     std::wstring message = getLocalizedString("");
     if (isCommanderShown()) getString(m_field0a8[1], m_field08c);
     else getString(m_field0a8[0], m_field08c);
-    if (player && !player->getIsAlive())
-        message += getLocalizedString("HUD_CHAT_DEADPREFIX");
+    // [CHOSEN, not recovered] No dead prefix on all-chat: PR's allowDeadToChat (PRBF2.exe 0x7B359B)
+    // jumps over it. Team and squad chat keep theirs, as in PR's shipped client.
     if (!m_field08c.empty()) {
         player = world::playerManager->getLocalHumanPlayer();
         if (player) {
