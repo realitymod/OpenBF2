@@ -2628,13 +2628,16 @@ bool Soldier::pickupKit(IPlayer* player, IObject* kit)
     if (void* const aiObject = object_detail::LayoutAccess::aiObject(this))   // +0x34
         eventManager->postEvent(static_cast<EventCategory>(3), 5, aiObject, 0.0f);   // +0x14
 
-    // Bind this soldier's collision skeleton to the kit's geometry, then slot +0x7C with 0.
-    // unreachable in this build - the kit's Object +0x38 is null everywhere (see the ghost hooks).
+    // Bind this soldier's collision skeleton to the kit's geometry, then set its LOD (PE slot +0x78,
+    // SkinnedMesh::setLodIndex). Only the client has kit geometry.
     if (void* const geometry = object_detail::LayoutAccess::geometry(m_kit))  // +0x38
     {
         geometrySetBoneTransforms(geometry, m_collisionSkeleton->m_transforms,
                                   m_collisionSkeleton->m_boneCount);          // slot +0x58
-        geometrySlot7C(geometry, 0);                                          // slot +0x7C
+        // [CHOSEN, not recovered] Retail passes 0, which locks the kit at LOD 0 and stops it
+        // switching LODs; PR's bindiff SoldierKitLodSwitching (PRBF2.exe 0x5A9BD0) passes -1, so
+        // kits switch LODs with distance like soldier meshes.
+        geometrySlot7C(geometry, -1);                                         // PE slot +0x78
     }
     m_kit->setGeomIndex(-1);                                    // -1 = the template default
     return true;
