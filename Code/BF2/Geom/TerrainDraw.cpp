@@ -846,6 +846,16 @@ void Terrain::drawMaskLights()
 // the Low_Terrain fallback: the low-detail texture, the detail records dropped
 // (low quality) or re-read from their file offset, then each patch's reload and the culler's.
 
+void Terrain::setLowQuality(bool low)
+{
+    const unsigned char value = low ? 1 : 0;
+    if (m_lowQuality == value)
+        return;
+    m_lowQuality = value;
+    m_lowQualityB = value;
+    reloadForLowQuality();
+}
+
 void Terrain::reloadForLowQuality()
 {
     loadLowDetailTexture();

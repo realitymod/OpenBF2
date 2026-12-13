@@ -1336,6 +1336,20 @@ void TerrainCuller::walkMode3(TerrainCullerNode* parent)
     }
 }
 
+void TerrainCuller::setLodDistance(int distance)
+{
+    if (distance < param14 || distance > 1000)
+        return;
+    terrain->m_lightingDirty = 1;
+    param18 = distance;
+}
+
+void TerrainCuller::forceLodDistance(int distance)
+{
+    terrain->m_lightingDirty = 1;
+    param18 = distance;
+}
+
 // the node's visible children first, then the node; 3 and above clamp to 2.
 void TerrainCuller::setLod(TerrainCullerNode* node, int lod)
 {
