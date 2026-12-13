@@ -627,6 +627,17 @@ void ServerGameLogic::uPlayingTicketSystem(float deltaTime)
 
 
 // Revalidates dead players' spawn-group choices every tick and clears stale choices.
+void setPlayerSpawnBlock(Player* player, int category, int reason)
+{
+    player->setSpawnBlock(category, reason);
+    if (!player->markSpawnBlockReasonSent())
+        return;
+    const int spawnBlockEvent = 0x102;
+    int payload = (player->getSpawnBlockReason() << 16) | spawnBlockEvent;
+    game->sendGameEventIfConnected(static_cast<unsigned int>(player->getId()),
+        new PostRemoteEvent(ECGameLogic, 10, player->getId(), &payload, 4, 0.0f));
+}
+
 // Runs due spawns every third call, after two initial skips. The cadence is a
 // function-local static shared by every ServerGameLogic instance.
 
@@ -672,6 +683,8 @@ void ServerGameLogic::uPlayingSpawning(float)                                   
         if (player->getIsAlive() && !player->getIsManDown())                         // +0x6C, +0x100
             continue;
         if (player->getSpawnAtTick() > static_cast<unsigned int>(WorldPref::getTickCount()))   // +0xEC
+            continue;
+        if (static_cast<Player*>(player)->isSpawnBlocked())                          // [CHOSEN, not recovered]
             continue;
 
         bool ready = !player->getIsAlive();
@@ -2143,6 +2156,13 @@ void ServerGameLogic::spawnPlayer(world::IPlayer* playerArg, std::pair<Vec3, Vec
     ScriptKillHold scriptKillHold(*this, player);
     game->enterVehicle(player, body, true);                               // IGame +0xA4
     player->setIsAlive(true);                                             // +0x68  alive AT last
+    // [CHOSEN, not recovered] A spawn the timer did not allow (a script or admin spawn) ends any
+    // Project Reality spawn block.
+    if (static_cast<Player*>(player)->isSpawnBlocked())
+    {
+        static_cast<Player*>(player)->clearSpawnBlocks();
+        setPlayerSpawnBlock(static_cast<Player*>(player), Player::SpawnBlockKit, 0);
+    }
 
     // and the kit at its feet
     const int kitKey2 = player->getKit() + (player->getTeam() << 8);

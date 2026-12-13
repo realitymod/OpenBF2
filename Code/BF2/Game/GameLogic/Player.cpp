@@ -262,6 +262,9 @@ Player::Player(int index, world::CPersistentExplosionEffectManager* explosionEff
     , m_byte331(false)
     , m_explosionEffects(explosionEffects)
     , m_ignoresCombatArea(false)
+    , m_spawnBlocks()
+    , m_pausedSpawnTicks(0)
+    , m_sentSpawnBlockReason(-1)
 {
     // Retail installs PlayerNetworkable's vtable on the networkable subobject here; this model
     // uses Player's overrides. Initialize the weapon arrays and input state separately.
@@ -1572,6 +1575,74 @@ float Player::getTimeToSpawn() const
     const float seconds = static_cast<float>(ticks) / 30.0f;
 #endif
     return seconds < 0.0f ? 0.0f : seconds;
+}
+
+namespace {
+// Project Reality's HUGE_TTS: the replicated spawn tick of a blocked player sits this far ahead,
+// as PR's scripts left it, so an old client never counts down to a spawn.
+const int blockedSpawnDelayTicks = 6000 * 30;
+}
+
+void Player::setSpawnBlock(int category, int reason)
+{
+    if (category < 0 || category >= SpawnBlockCategoryCount)
+        return;
+    if (reason != 0 && (m_isAI || m_isAlive))
+        return;
+
+    const bool wasBlocked = isSpawnBlocked();
+    m_spawnBlocks[category] = reason;
+    const bool blocked = isSpawnBlocked();
+    const int now = static_cast<int>(WorldPref::getTickCount());
+    if (blocked && !wasBlocked)
+    {
+        const int remaining = m_spawnAtTick - now;
+        m_pausedSpawnTicks = remaining > 0 ? remaining : 0;
+        m_spawnAtTick = now + blockedSpawnDelayTicks;
+    }
+    else if (!blocked && wasBlocked)
+    {
+        m_spawnAtTick = now + m_pausedSpawnTicks;
+        m_pausedSpawnTicks = 0;
+    }
+}
+
+void Player::clearSpawnBlocks()
+{
+    for (int i = 0; i < SpawnBlockCategoryCount; ++i)
+        m_spawnBlocks[i] = 0;
+    m_pausedSpawnTicks = 0;
+}
+
+bool Player::isSpawnBlocked() const
+{
+    return m_spawnBlocks[SpawnBlockKit] != 0 || m_spawnBlocks[SpawnBlockSpawnPoint] != 0;
+}
+
+int Player::getSpawnBlockReason() const
+{
+    return m_spawnBlocks[SpawnBlockKit] != 0 ? m_spawnBlocks[SpawnBlockKit]
+                                             : m_spawnBlocks[SpawnBlockSpawnPoint];
+}
+
+float Player::getPausedTimeToSpawn() const
+{
+    return static_cast<float>(m_pausedSpawnTicks) / 30.0f;
+}
+
+void Player::setPausedTimeToSpawn(float seconds)
+{
+    const int ticks = static_cast<int>(30.0f * seconds);
+    m_pausedSpawnTicks = ticks > 0 ? ticks : 0;
+}
+
+bool Player::markSpawnBlockReasonSent()
+{
+    const int reason = getSpawnBlockReason();
+    if (reason == m_sentSpawnBlockReason)
+        return false;
+    m_sentSpawnBlockReason = reason;
+    return true;
 }
 
 // Return the vehicle weak target. If its cached/dead flag is set, release the weak block,
