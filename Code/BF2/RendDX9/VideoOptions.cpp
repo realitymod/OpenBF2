@@ -898,8 +898,19 @@ bool __fastcall videoOptions_setDynamicOption(
     }
     if (found < 0)
     {
-        ::renddx9abi::logf("VideoOptions::setDynamicOption: '%s' not present in list %d", needle, index);
-        return false;   // the shipped "Unknown DynamicOption value" result
+        // [CHOSEN, not recovered] Retail raises a fatal "Unknown DynamicOption value" here, and a
+        // selection left at -1 is later indexed unchecked by apply() and getDynamicOption(). A
+        // profile resolution the adapter does not list (often 800x600) hits this. PR's bindiff
+        // 800x600Fix (RendDX9 0x1000FAA0) selects the first entry instead; do the same.
+        if (list->first == list->last)
+        {
+            ::renddx9abi::logf("VideoOptions::setDynamicOption: '%s' not present in empty list %d",
+                               needle, index);
+            return false;
+        }
+        ::renddx9abi::logf("VideoOptions::setDynamicOption: '%s' not present in list %d, using '%s'",
+                           needle, index, reinterpret_cast<const ::vc71::string*>(list->first)->c_str());
+        found = 0;
     }
 
     int* selected = (index == 0) ? &vo->minusOneD8 : &vo->minusOneDC;
