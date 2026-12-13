@@ -3732,6 +3732,42 @@ void Soldier::updateCameraTransformation()
 }
 
 
+ProneOnlyReloadResult applyProneOnlyReload(IPlayer* player, io::PlayerInput& input)
+{
+    float* const in = input.inputs;
+    const bool reload = in[io::PIReload] == 1.0f;
+    const bool poseChange = in[io::PILie] == 1.0f || in[io::PICrouch] == 1.0f
+                         || in[io::PIAction] == 1.0f;
+    if (!reload && !poseChange)
+        return ProneOnlyReloadAllowed;
+
+    IObject* const vehicle = player->getVehicle();
+    if (!vehicle || vehicle->getTemplate()->getClassID() != CID_SoldierTemplate)
+        return ProneOnlyReloadAllowed;
+    Soldier* const soldier = static_cast<Soldier*>(vehicle);
+
+    IObject* const weapon = soldier->getActiveWeapon(0);
+    if (!weapon || weapon->getTemplate()->getClassID() != CID_GenericFireArmTemplate)
+        return ProneOnlyReloadAllowed;
+    if (!static_cast<const GenericFireArmTemplate*>(weapon->getTemplate())->m_proneOnlyReload)
+        return ProneOnlyReloadAllowed;
+
+    const bool prone = soldier->getPose() == SoldierPose_Prone;
+    if (reload)
+    {
+        if (prone)
+            return ProneOnlyReloadAllowed;
+        in[io::PIReload] = 0.0f;
+        return ProneOnlyReloadBlockedReload;
+    }
+    if (!prone || static_cast<GenericFireArm*>(weapon)->getReloadState() == 0)
+        return ProneOnlyReloadAllowed;
+    in[io::PILie] = 0.0f;
+    in[io::PICrouch] = 0.0f;
+    in[io::PIAction] = 0.0f;
+    return ProneOnlyReloadBlockedStand;
+}
+
 // Processes a copy of input for look, movement, stance and firing without modifying the caller's input.
 // Skips destroyed soldiers. Active movement paths require camera, armor and physics components.
 void Soldier::handlePlayerInput(IPlayer* player, const io::PlayerInput& input,

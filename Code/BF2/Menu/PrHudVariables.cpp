@@ -6,9 +6,11 @@
 #include "../Core/ConsoleObjectMacro.h"
 #include "../Core/ConsoleObjects.h"
 #include "../Game/HudInformationLayer.h"
+#include <chrono>
 #include <deque>
 #include <initializer_list>
 #include <list>
+#include <map>
 #include <string>
 
 namespace dice { namespace hfe {
@@ -256,6 +258,30 @@ void registerPrHudVariables()
                 }
             }
         }
+    }
+}
+
+namespace {
+std::map<std::string, std::chrono::steady_clock::time_point> s_timedHudVariables;
+}
+
+void showHudVariableFor(const std::string& name, float seconds)
+{
+    bool* const value = layer().getBoolByName(name);
+    if (!value) return;
+    *value = true;
+    s_timedHudVariables[name] = std::chrono::steady_clock::now()
+        + std::chrono::milliseconds(static_cast<long long>(seconds * 1000.0f));
+}
+
+void updateTimedHudVariables()
+{
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    for (auto it = s_timedHudVariables.begin(); it != s_timedHudVariables.end();) {
+        if (it->second > now) { ++it; continue; }
+        if (bool* const value = layer().getBoolByName(it->first))
+            *value = false;
+        it = s_timedHudVariables.erase(it);
     }
 }
 

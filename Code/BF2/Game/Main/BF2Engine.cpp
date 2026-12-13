@@ -55,6 +55,8 @@
 #include "../../Scene/Object/PlayerManager.h" // the real PlayerManager - replaces the local shim
 #include "../Objects/IPlayer.h"              // per-player handleFrameUpdate loop
 #include "../Objects/ICameraObject.h"       // mainLoop's held camera: getCamera / setInterpolatedMode
+#include "../Objects/Game/Soldier.h"        // [CHOSEN, not recovered] applyProneOnlyReload
+#include "../../Menu/PrHudVariables.h"      // [CHOSEN, not recovered] showHudVariableFor
 
 #include <list>
 #include <string>
@@ -2186,6 +2188,9 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
         return;
     io::IInputManager* manager = static_cast<io::IInputManager*>(io::inputManager);
     manager->update(renderTicks, renderDt);                                     // vslot +0x1C
+#if !DEDICATED
+    hud::updateTimedHudVariables();                                             // [CHOSEN, not recovered]
+#endif
     if (renderTicks >= 1)
     {
         for (int n = manager->getNumEntries(); n > 0; --n)                      // vslot +0x48
@@ -2194,6 +2199,20 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
             io::PlayerInput sample;
             std::memcpy(&sample, manager->getNewPlayerInputSample(), sizeof(io::PlayerInput));   // vslot +0x34; [CHOSEN]
                                                                                 //   the 280-byte raw copy of the binary
+#if !DEDICATED
+            // [CHOSEN, not recovered] PR's client (rhooks proneOnlyReload.cpp) filters each new
+            // local sample with the server's proneOnlyReload rule, so prediction, the demo and the
+            // action sent to the server agree, and shows why for 0.5 s.
+            if (world::IPlayer* const local = world::playerManager->getLocalHumanPlayer())
+            {
+                switch (world::applyProneOnlyReload(local, sample))
+                {
+                case world::ProneOnlyReloadBlockedReload: hud::showHudVariableFor("ReloadBlocked", 0.5f); break;
+                case world::ProneOnlyReloadBlockedStand:  hud::showHudVariableFor("StandBlocked", 0.5f);  break;
+                case world::ProneOnlyReloadAllowed:       break;
+                }
+            }
+#endif
             demo->addPlayerInput(sample);                                       // > Demo::addPlayerInput
             if (game)
                 game->addPlayerInput(sample);                                   // IGame +0x68

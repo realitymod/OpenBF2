@@ -4,6 +4,7 @@
 #define MENU_PRHUDVARIABLES_H
 #include "../Core/BuildConfig.h"
 #if !DEDICATED
+#include <string>
 namespace dice { namespace hfe { namespace hud {
 
 // Once per process, before the HUD setup scripts run: registers every HUD variable PR's HUD content
@@ -12,6 +13,13 @@ namespace dice { namespace hfe { namespace hud {
 // with a zero or empty value and leave an already registered name unchanged. Each variable keeps
 // PR's initial value until the feature that drives it is implemented.
 void registerPrHudVariables();
+
+// Sets the bool HUD variable name and clears it after seconds of wall-clock time; a later call for
+// the same name replaces the deadline. Does nothing for a name that is not a bool HUD variable.
+void showHudVariableFor(const std::string& name, float seconds);
+
+// Clears the variables whose showHudVariableFor deadline has passed. Called once per input pump.
+void updateTimedHudVariables();
 
 } } }
 #endif
