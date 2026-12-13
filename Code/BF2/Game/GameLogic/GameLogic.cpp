@@ -228,7 +228,17 @@ bool GameLogic::loadInitFile(const std::string& path)
     }
 
     std::string out;
+#if DEDICATED
     io::mainConsole->run(file, "", "", "", "", "", "", "", "", out);          // +0x28
+#else
+    // [CHOSEN, not recovered] PR's launcher patches the client's call (cave at 0x87E500, entered
+    // from 0x4ED831) so the level's init.con gets the game mode as v_arg7 and the layer (the map
+    // size, "%i") as v_arg8; Factions/setLayerMode.tweak copies them into v_mode / v_layer. The
+    // dedicated server passes them empty and PR's Python fills them in.
+    char layer[16];
+    std::snprintf(layer, sizeof(layer), "%i", game->getCurrentMapSize());
+    io::mainConsole->run(file, "", "", "", "", "", "", game->getCurrentMapGameMode(), layer, out);
+#endif
 
     const int worldSize =
         reinterpret_cast<world::IHeightmapCluster*>(world::heightmapCluster)
