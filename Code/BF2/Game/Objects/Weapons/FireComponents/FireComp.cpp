@@ -515,6 +515,12 @@ bool FireComp::requestFire(bool released, bool)
 {
     IPlayer* const player = firearm()->getPlayer();
     const io::PlayerInputMap ignored = m_template->getIgnoreFireButton();
+    // [CHOSEN, not recovered] Retail (PE, and ELF 0x5F5110) reads the player's firing button with no
+    // null check, and a fire request can arrive while the weapon has no player (entering a
+    // vehicle). A weapon without a player refuses to fire; PR ships the same guard in its client
+    // (bindiff VehicleEnterCrash, PRBF2.exe 0x620303).
+    if (ignored != io::PINone && !player)
+        return false;
     if (ignored != io::PINone && ignored == player->getCurrentFiringButton())
         return false;
 
