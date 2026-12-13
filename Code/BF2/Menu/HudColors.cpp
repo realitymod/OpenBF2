@@ -74,9 +74,12 @@ meme::Color scoreboardSquadColors[4] = {
 };
 // PE864A80: 97E1A0,97DF10,97E0A0,97DF10. Also uniform across [1] [2] [3] - a dark olive that
 // reads as greyed out on either side.
+// [CHOSEN, not recovered] [1] is the enemy side: PR's shipped ScoreBoardEnemyDeadColor
+// (PRBF2.exe 0x864B13) overwrites it with the alive-enemy red, so the scoreboard no longer shows
+// which enemies are dead. Friendly dead players keep the retail olive.
 meme::Color scoreboardDeadColors[4] = {
     {1, 1, 1, 1},
-    {0.2901960909366608f, 0.2705882489681244f, 0.2078431397676468f, 1},
+    {0.9921568632125854f, 0, 0.003921568859368563f, 1},
     {0.2901960909366608f, 0.2705882489681244f, 0.2078431397676468f, 1},
     {0.2901960909366608f, 0.2705882489681244f, 0.2078431397676468f, 1}
 };
