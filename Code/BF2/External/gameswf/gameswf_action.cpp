@@ -3029,36 +3029,21 @@ namespace gameswf
 				}
 				case 0x42:	// init array
 				{
-					int	array_size = (int) env->pop().to_number();
-
-					//log_msg("xxx init array: size = %d, top of stack = %d\n",
-					//	// array_size, env->get_top_index());//xxxxx
-
-// 					// Call the array constructor, to create an empty array.
-// 					as_value	result;
-// 					as_global_array_ctor(fn_call(&result, NULL, env, 0, env->get_top_index()));
-
-// 					as_object_interface*	ao = result.to_object();
-// 					assert(ao);
-
-// 					// @@ TODO Set array size.
-// 					// ao->set_length(whatever); or something
-
-// 					// Fill the elements with the initial values from the stack.
-// 					as_value	index_number;
-// 					for (int i = 0; i < array_size; i++)
-// 					{
-// 						// @@ TODO a set_member that takes an int or as_value?
-// 						index_number.set_int(i);
-// 						ao->set_member(index_number.to_string(), env->pop());
-// 					}
-
-// 					env->push(result);
-
-// 					//log_msg("xxx init array end: top of stack = %d, trace(top(0)) =",
-// 					//	env->get_top_index());//xxxxxxx
-					as_global_trace(fn_call(NULL, NULL, env, 1, env->get_top_index()));	//xxxx
-
+					// [DICE-MOD SwiffPlayer: the array literal `[a, b, ...]`. Stock 2006 gameswf only
+					// traced the top of the stack and pushed nothing, so every AS2 array literal
+					// vanished (PR's RC4 `hexToChars` returned undefined and the launch token never
+					// decrypted). The shipped case (0x1009378A) builds the array object, pops the
+					// truncated count, sets members "%d" = 0..count-1 from successive pops, and pushes
+					// the array.]
+					smart_ptr<as_object>	ao(create_array_object());
+					const int	array_size = (int) env->pop().to_number();
+					for (int i = 0; i < array_size; i++)
+					{
+						char	index_name[16];
+						sprintf(index_name, "%d", i);
+						ao->set_member(tu_stringi(index_name), env->pop());
+					}
+					env->push(as_value(ao.get_ptr()));
 					break;
 				}
 				case 0x43:	// declare object  (ActionInitObject)

@@ -36,6 +36,16 @@ template<class T> T eventValue(const void* data, unsigned offset = 0)
     return value;
 }
 const char* const hudSource = "C:\\dice\\Projects\\BF2Branches\\Patch_1_50\\Code\\BF2\\Menu\\BF2HudManager.cpp";
+
+// [CHOSEN, not recovered] PR's client contract for game-logic event 10. PRBF2.exe replaces the
+// whole Replenish case (0x755055) with a store of the raw value into a 32-entry ring
+// (0xA3C104, cursor 0xA3C100) and returns, because PR's server scripts send their own encodings on
+// it (spawn block 0x102, black screen 0x103, sounds 0x104/0x105, ...). Retail's switch would assert
+// on them. The ring keeps PRBF2's behaviour; the decoders that read it are separate client tasks.
+// [RETIRE-WHEN: pr-event10-decoders] once the client decodes PR's event-10 encodings (T4.3, T4.6,
+// T4.13, T5.7, T5.8, T5.9, T8.15, T8.19) and a PR map loads without the retail Replenish asserts.
+unsigned int g_prGameEventRing[32];
+unsigned int g_prGameEventCursor;
 }
 
 void BF2HudManager::handleGameLogicEvent(unsigned int id, EventNode*, void* data)
@@ -219,7 +229,11 @@ void BF2HudManager::handleGameLogicEvent(unsigned int id, EventNode*, void* data
         m_field2ec = victim->getId();
         return;
     }
-    case 9: case 10: case 11: case 12: {
+    case 10:
+        g_prGameEventRing[g_prGameEventCursor] = eventValue<unsigned int>(data);
+        g_prGameEventCursor = (g_prGameEventCursor + 1) & 31;
+        return;
+    case 9: case 11: case 12: {
         IPlayer* local = playerManager->getLocalHumanPlayer();
         if (!local || (id != 11 && local->getIsCommander())) return;
         const int subtype = eventValue<int>(data);

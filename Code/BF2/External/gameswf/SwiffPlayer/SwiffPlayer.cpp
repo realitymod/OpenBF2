@@ -3260,6 +3260,24 @@ void as_logic_getCommandLine(const gameswf::fn_call& fn)
     fn.result->set_double(static_cast<double>(page));
 }
 
+// sub_1004D810 - dice.bf2.Logic.getCommandlineServer(): the +joinServer address (host +0x0DC).
+void as_logic_getCommandlineServer(const gameswf::fn_call& fn)
+{
+    SWF_AS_TRACE("as_logic_getCommandlineServer");
+    ISwiffHost* h = g_swiffPlayerInstance->getSwiffHost();
+    const std::string address = h->getJoinAddressSetting();
+    fn.result->set_tu_string(tu_string(address.c_str()));
+}
+
+// sub_1004D890 - dice.bf2.Logic.getCommandlineServerPassword(): the +password value (host +0x0E0).
+void as_logic_getCommandlineServerPassword(const gameswf::fn_call& fn)
+{
+    SWF_AS_TRACE("as_logic_getCommandlineServerPassword");
+    ISwiffHost* h = g_swiffPlayerInstance->getSwiffHost();
+    const std::string password = h->getPasswordSetting();
+    fn.result->set_tu_string(tu_string(password.c_str()));
+}
+
 // Joins the command-line address using the configured game port and query port zero.
 // Returns numeric 1 or 0, not Boolean; destroys the address before publishing the result.
 void as_logic_joinCommandlineServer(const gameswf::fn_call& fn)
@@ -9148,6 +9166,8 @@ static void registerAsMethods(SwiffAsNamespace* general, SwiffAsNamespace** ns,
             ns[i]->registerNativeCompatibleMethod<as_logic_getModVersion>("getModVersion");
             ns[i]->registerNativeCompatibleMethod<as_logic_setDecimals>("setDecimals"); // no host call
             ns[i]->registerNativeCompatibleMethod<as_logic_getCommandLine>("getCommandLine");
+            ns[i]->registerNativeCompatibleMethod<as_logic_getCommandlineServer>("getCommandlineServer");
+            ns[i]->registerNativeCompatibleMethod<as_logic_getCommandlineServerPassword>("getCommandlineServerPassword");
             ns[i]->registerNativeCompatibleMethod<as_logic_joinCommandlineServer>("joinCommandlineServer"); // the +joinServer launch
             ns[i]->registerNativeCompatibleMethod<as_logic_getStorageString>("getStorageString");
             ns[i]->registerNativeCompatibleMethod<as_logic_setStorageString>("setStorageString");
