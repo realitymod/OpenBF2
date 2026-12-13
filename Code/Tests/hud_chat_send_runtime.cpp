@@ -39,6 +39,7 @@ EventManager* eventManager = nullptr;
 IGameLogic* gameLogic = nullptr;
 IGame* game = nullptr;
 IBase* squadManager = nullptr;
+IBase* g_hudInformationLayer = nullptr;
 hud::BF2HudManager* hudManager = nullptr;
 IBfSound* g_bfSound = nullptr;
 namespace world {
