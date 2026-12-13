@@ -94,7 +94,7 @@ private:
     std::uint32_t m_field074;                           // untouched by constructor
     // Current row count and last painted local-player row. The latter can remain stale when its squad is collapsed.
     int m_rowCount, m_localPlayerRow;                    // +78/+7C zero
-    int m_playerId, m_visibleRows;                       // +80=-1, +84=21
+    int m_playerId, m_visibleRows;                       // +80=-1, +84=21 in retail (22 here, SquadListRows)
     bool m_sortByScore;                                 // +88=false; padding untouched
     int m_field08c, m_field090;                          // selected squad/player; untouched by ctor
     int m_squadId, m_team;                              // +94=0/+98=2
