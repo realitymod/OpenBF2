@@ -650,6 +650,24 @@ IGeometryTemplate* consoleCreateTemplate(const std::string& type, const std::str
     return 0;
 }
 
+// 0x100B1AFF: the IGeometryTemplate* console conversion. A template converts to its name (+0x18);
+// none converts to "No geometry template", which content compares against to test existence.
+std::string geometryTemplateToString(const IGeometryTemplate* value)
+{
+    if (!value)
+        return std::string("No geometry template");
+    const vc71::string& name = value->getName();
+    return std::string(name.c_str(), name.size());
+}
+
+#define BF2_CC_RETURN_GEOMETRY_TEMPLATE_AS_STRING                                                  \
+    virtual std::string getReturnValueAsString() const                                             \
+    {                                                                                              \
+        if (!m_hasReturnValue)                                                                     \
+            return std::string();                                                                  \
+        return geometryTemplateToString(m_returnValue);                                            \
+    }
+
 BF2_CONSOLE_OBJECT("GeometryTemplate", 2, 0)
 
 class GeometryTemplateCreateBinding : public ConsoleObjectBaseImpl
@@ -693,7 +711,7 @@ public:
         BF2_CC_CONVERT(std::string, 2)
     }
 
-    BF2_CC_RETURN_AS_STRING
+    BF2_CC_RETURN_GEOMETRY_TEMPLATE_AS_STRING
     BF2_CC_COMMON_HOOKS
 
 private:
@@ -752,7 +770,7 @@ public:
         }
     }
 
-    BF2_CC_RETURN_AS_STRING
+    BF2_CC_RETURN_GEOMETRY_TEMPLATE_AS_STRING
     BF2_CC_COMMON_HOOKS
 
 private:
