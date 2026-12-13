@@ -20,7 +20,7 @@ BfOccupiedVehicleData::BfOccupiedVehicleData(const char* name)
         m_textures[4] = hudManager->getSystem()->loadTexture("Ingame/Vehicles/Icons/Hud/Positions/vehiclePositionEmpty.tga", true);
         m_textures[5] = hudManager->getSystem()->loadTexture("Ingame/Vehicles/Icons/Hud/Positions/vehiclePositionTeamBlue.tga", true);
         m_textures[6] = hudManager->getSystem()->loadTexture("Ingame/Vehicles/Icons/Hud/Positions/vehiclePositionTeamRed.tga", true);
-        // PE7C8F79 writes at+30 although both allocation callers request30h.
+        // PE 0x7C8F79 writes +0x30 although retail allocates only 0x30 bytes (see the header).
         m_textures[7] = hudManager->getSystem()->loadTexture("Ingame/Vehicles/Icons/Hud/Positions/vehiclePositionSquad.tga", true);
     }
 }
@@ -45,7 +45,7 @@ int BfOccupiedVehicleData::getOccupantTexture(System*, int position)
 {
     auto found = m_occupantIcons.find(position);
     if (found == m_occupantIcons.end()) return 0;
-    return m_textures[std::max(0, std::min(7, found->second))]; // same index7 defect
+    return m_textures[std::max(0, std::min(7, found->second))]; // index 7 is the squad icon
 }
 } }
 #endif
