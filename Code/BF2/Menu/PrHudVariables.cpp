@@ -279,7 +279,17 @@ void handlePrGameEvent(unsigned int value)
     if (!g_hudInformationLayer)
         return;
     const unsigned int spawnBlockEvent = 0x102;
+    const unsigned int supplyReportEvent = 0x10;
     const int noSpawnPointSelected = 0x10;
+    if ((value & 0xFFFF) == supplyReportEvent) {
+        const int amount = static_cast<int>(value >> 16);
+        if (bool* const close = layer().getBoolByName("CloseToSupply"))
+            *close = amount != 0;
+        const wchar_t** const text = layer().getWideStringByName("SupplyAmountString");
+        if (amount != 0 && text)
+            layer().updateWideString(text, std::to_wstring(amount).c_str());
+        return;
+    }
     if ((value & 0xFFFF) == spawnBlockEvent) {
         const int reason = static_cast<int>(value >> 16);
         const bool spawnPointSelected = reason != noSpawnPointSelected;

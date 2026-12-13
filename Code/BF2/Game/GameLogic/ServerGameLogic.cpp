@@ -6,6 +6,7 @@
 
 #include <list>
 #include <map>
+#include <set>
 #include <vector>
 #include <cstring>
 #include <cfloat>
@@ -47,6 +48,7 @@
 #include "../Objects/Game/ControlPoint.h"         // uFirstPreGame's cp->reset()
 #include "../Objects/Game/ObjectSpawner.h"        // uFirstPreGame's ObjectSpawner::reset()
 #include "../Objects/Game/SupplyDepot.h"          // uFirstPreGame's direct depot reset
+#include "../Objects/Game/SupplyObject.h"         // [CHOSEN, not recovered] reportPlayerSupplies
 #include "../GameServer/ServerVoteManager.h"      // updateKickPlayers - update's tail
 #include "../GameServer/ServerSettings.h"         // uEndGame / uFirstEndGame: roundsPerMap, endDelay, endOfRoundDelay
 #include "../MapList.h"                           // loadNextLevel / calcNextMapIndex - mapList
@@ -407,6 +409,70 @@ void ServerGameLogic::update(float deltaTime)
 }
 
 
+namespace {
+// [CHOSEN, not recovered] Project Reality's supply report, done by its scripts before. A human
+// player on foot is shown the shared storage of the nearest live crate closer than sqrt(3) m to the
+// point 1.3 m ahead of the soldier at the soldier's height. The client gets the whole amount, 0 for
+// no crate, as game-logic event 10 with the value (amount << 16) | 0x10 that PR's client decodes,
+// whenever it changes. Runs every sixth tick, the crates' own servicing cadence.
+void reportPlayerSupplies()
+{
+    const unsigned int reportIntervalTicks = 6;
+    if (WorldPref::getTickCount() % reportIntervalTicks != 0)
+        return;
+    const float reachAhead = 1.3f;
+    const float maxDistanceSquared = 3.0f;
+    const int supplyReportEvent = 0x10;
+
+    const std::set<world::SupplyObject*>& supplies = world::SupplyObject::getLiveSupplyObjects();
+    const std::list<world::IPlayer*>& players = world::playerManager->getPlayers();
+    for (std::list<world::IPlayer*>::const_iterator it = players.begin(); it != players.end(); ++it)
+    {
+        world::IPlayer* const player = *it;
+        if (player->getIsAIPlayer())
+            continue;
+
+        int amount = 0;
+        world::IObject* const soldier = player->getDefaultVehicle();
+        if (soldier && player->getVehicle() == soldier)
+        {
+            const Mat4& transform = soldier->getAbsoluteTransformation();
+            const float forwardLength = std::sqrt(transform.m[8] * transform.m[8]
+                                                  + transform.m[10] * transform.m[10]);
+            const float ahead = forwardLength > 0.0f ? reachAhead / forwardLength : 0.0f;
+            const Vec3& position = soldier->getAbsolutePosition();
+            const float reachX = position.x + transform.m[8] * ahead;
+            const float reachZ = position.z + transform.m[10] * ahead;
+
+            float nearestDistanceSquared = maxDistanceSquared;
+            world::SupplyObject* nearest = 0;
+            for (std::set<world::SupplyObject*>::const_iterator supply = supplies.begin();
+                 supply != supplies.end(); ++supply)
+            {
+                const Vec3& crate = (*supply)->getAbsolutePosition();
+                const float dx = crate.x - reachX;
+                const float dy = crate.y - position.y;
+                const float dz = crate.z - reachZ;
+                const float distanceSquared = dx * dx + dy * dy + dz * dz;
+                if (distanceSquared < nearestDistanceSquared)
+                {
+                    nearestDistanceSquared = distanceSquared;
+                    nearest = *supply;
+                }
+            }
+            if (nearest && nearest->getSharedStorage() > 0.0f)
+                amount = static_cast<int>(nearest->getSharedStorage()) & 0xFFFF;
+        }
+
+        if (!static_cast<Player*>(player)->markSupplyReportSent(amount))
+            continue;
+        int payload = (amount << 16) | supplyReportEvent;
+        game->sendGameEventIfConnected(static_cast<unsigned int>(player->getId()),
+            new PostRemoteEvent(ECGameLogic, 10, player->getId(), &payload, 4, 0.0f));
+    }
+}
+} // namespace
+
 // Advances round announcement, player waiting, countdown and active-play states each fixed tick.
 // Runs first-playing setup on entry, then always updates players, spawns, explosions and combat areas.
 // Ticket updates require active play and their enable flag. Delays use 30 Hz tick conversions;
@@ -542,6 +608,7 @@ void ServerGameLogic::uPlaying(float deltaTime)
     uPlayingSpawning(deltaTime);
     world::GameLogicExplosion::serverUpdateExplosionDamage();
     uPlayingInsideGameArea(deltaTime);
+    reportPlayerSupplies();                                                          // [CHOSEN, not recovered]
 
     if (getBeginRoundState() == 3 && m_shouldUpdateTicketSystem)                     // +0x28C
         uPlayingTicketSystem(deltaTime);

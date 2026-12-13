@@ -7,6 +7,8 @@
 #include "../Base/Bundle.h"
 #include "../SupplyObjectTemplate.h"
 
+#include <set>
+
 namespace dice {
 namespace hfe {
 class SimpleObjectNetworkable;
@@ -60,6 +62,10 @@ public:
     // [CHOSEN, not recovered] The shared pool, for Python's supply.getSupplyAmmo/setSupplyAmmo.
     float getSharedStorage() const     { return m_sharedStorage; }
     void  setSharedStorage(float value) { m_sharedStorage = value; }
+
+    // [CHOSEN, not recovered] Every initialised crate that is not destroyed or parked in the object
+    // cache, for Project Reality's supply report (reportPlayerSupplies).
+    static const std::set<SupplyObject*>& getLiveSupplyObjects();
 
 private:
     // The networkable snapshots the landed byte directly in both ports. Use member access because
