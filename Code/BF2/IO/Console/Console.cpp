@@ -47,6 +47,7 @@ thread_local OldConsole* s_unlockedInteractiveConsole = nullptr;
 
 bool interactiveFullAccessEnabled()
 {
+    const char* value = std::getenv("BF2_CLIENT_CONSOLE_FULL_ACCESS");
     return value && std::strcmp(value, "0") != 0;
 }
 
