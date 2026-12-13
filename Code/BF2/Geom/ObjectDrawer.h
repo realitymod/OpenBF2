@@ -74,7 +74,8 @@ public:
     void  draw(float time);
     void  updateVisible(float time);                         // +0x14
     // Submits the deferred geometry pass under the same frame gate as visibility and drawing.
-    void  slot_0x18();
+    // Takes the frame time like its neighbours but never reads it (PE 0x100F81F0 ends in ret 4).
+    void  slot_0x18(float time);
     void  slot_0x1C();                                       // 0x100F8DE0, 324 B [FRONTIER]
     void  slot_0x20(void* object);                           // 0x100F8F30,  51 B [FRONTIER]
     // +0x38, 0x100F8220, 520 B. is this geometry hidden

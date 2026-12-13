@@ -96,9 +96,9 @@ void __fastcall od_updateVisible(void* self, void*, float time)
     static_cast<ObjectDrawer*>(self)->updateVisible(time);
 }
 
-void __fastcall od_slot18(void* self, void*)
+void __fastcall od_slot18(void* self, void*, float time)
 {
-    static_cast<ObjectDrawer*>(self)->slot_0x18();
+    static_cast<ObjectDrawer*>(self)->slot_0x18(time);
 }
 
 void __fastcall od_slot20(void* self, void*, void* object)
@@ -681,7 +681,7 @@ void ObjectDrawer::draw(float time)
 // Submits the deferred geometry pass once per updateVisible/draw pair.
 // Consumes both completion flags before callbacks, so reentrant calls see them cleared.
 
-void ObjectDrawer::slot_0x18()
+void ObjectDrawer::slot_0x18(float)
 {
     ObjectDrawerFlagPredicator predicator(world::IObject::OFIsVisible);   // built, never read
     (void)predicator;
