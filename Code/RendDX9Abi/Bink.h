@@ -17,8 +17,8 @@ struct BINK
 };
 typedef BINK* HBINK;
 
-// BinkGetSummary's output. The wrapper reads only the first two dwords (Width, Height); the struct is
-// larger in the SDK but the tail is never read here.
+// BinkGetSummary's output. The wrapper reads only Width and Height, but the shipped binkw32.dll
+// clears and fills all 31 dwords (rep stos 0x1F, last store at +0x78), so the full size is required.
 struct BINKSUMMARY
 {
     unsigned int Width;        // +0x00
@@ -38,6 +38,8 @@ struct BINKSUMMARY
     unsigned int TotalReadTime;
     unsigned int TotalVideoDecompTime;
     unsigned int TotalAudioDecompTime;
+    unsigned int TotalIdleReadTime;
+    unsigned int TotalBackReadTime;
     unsigned int TotalReadSpeed;
     unsigned int SlowestFrameTime;
     unsigned int Slowest2FrameTime;
@@ -51,6 +53,7 @@ struct BINKSUMMARY
     unsigned int Highest1SecRate;
     unsigned int Highest1SecFrame;
 };
+static_assert(sizeof(BINKSUMMARY) == 124, "binkw32.dll BinkGetSummary writes 31 dwords");
 
 // The BinkCopyToBuffer surface-format flag the wrapper uses to write 32-bit bgra into a locked D3D
 // texture (D3DFMT_X8R8G8B8). BINKSURFACE32 in the SDK.
