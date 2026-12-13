@@ -2098,7 +2098,9 @@ void Bf2MenuMapNode::paintSelf(System* system, const NodeState* state,
             && m_fieldb70 && m_field93c[2])
         drawCombatAreaTexture(m_field93c[2], &m_fieldb5c, bounds, system, context);
 
-    drawMapBorder(&m_fieldb5c, bounds, system, context);
+    // [CHOSEN, not recovered] No grey frame around the full-size map: PR's bindiff NoMapBorder
+    // (PRBF2.exe 0x774CF8, 0x774D61, 0x774DD0, 0x774DF6) collapses the four 4-unit border quads to
+    // zero width. drawMapBorder stays as recovered.
     clearMapIcons();
 
     if (m_field708[2] > 0.01f && isMapFilterEnabled(4)
