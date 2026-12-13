@@ -1,5 +1,6 @@
 #include "CreatePlayerEvent.h"
 
+#include <cstdio>
 #include <cstring>                           // memset - the maker form
 #include "../Objects/IPlayer.h"
 #include "../Common/GameEvent.h"             // gameEventTypeIdBitCount
@@ -8,6 +9,7 @@
 #include "../../IO/BitStream.h"              // readBits / writeBits
 #include "../../Scene/Object/PlayerManager.h" // world::playerManager - createPlayer / setLocalHumanPlayer
 #include "../../Core/Debug.h"                 // "Failed to create requested player" (line 157)
+#include "../../Core/StringUtil.h"            // formatString
 #include "../IGameClient.h"                  // getConnection (+0x20)
 #include "../Common/IClientConnection.h"     // setPlayer (+0x1C)
 #include "../../IO/Network/INetworkable.h"
@@ -162,8 +164,32 @@ void CreatePlayerEvent::executeClient()
         return;                                          // the ELF's `return 1`
 
     std::string name(m_playerName);                      // not NUL-terminated by the wire
-    world::IPlayer* const player =
+    world::IPlayer* player =
         world::playerManager->createPlayer(world::CID_Player, name, m_playerId);   // +0x74
+    // [CHOSEN, not recovered] PR bindiff DuplicateNameCrash: the server's names are unique, so a
+    // clash means this table still holds a player the server dropped. Skip an id clash; on a name
+    // clash take the server's suffix ladder. PR mangles the name to " DX " and retries instead.
+    if (!player)
+    {
+        if (world::IPlayer* const holder = world::playerManager->getPlayerFromId(m_playerId))
+        {
+            std::fprintf(stderr, "[DuplicateNameCrash] skipped player %d \"%s\": id held by \"%s\"\n",
+                         m_playerId, name.c_str(), holder->getName().c_str());
+            std::fflush(stderr);
+            return;
+        }
+        if (world::IPlayer* const holder = world::playerManager->getPlayerFromName(name))
+        {
+            std::fprintf(stderr, "[DuplicateNameCrash] player %d \"%s\": name held by id %d\n",
+                         m_playerId, name.c_str(), holder->getId());
+            std::fflush(stderr);
+            player = world::playerManager->createPlayer(
+                world::CID_Player, name + formatString("_%d", m_playerId), m_playerId);
+            for (int n = 0; !player; ++n)
+                player = world::playerManager->createPlayer(
+                    world::CID_Player, name + formatString("_%d", n), m_playerId);
+        }
+    }
     if (!player)
     {
         Debug(DEBUGTYPE_6, "Game/GameEvents/CreatePlayerEvent.cpp", 157, "")
