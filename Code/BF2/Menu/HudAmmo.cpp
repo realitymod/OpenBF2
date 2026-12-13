@@ -548,14 +548,12 @@ void HudAmmo::updateRangeFinder(world::IObject* weaponObject, bool firing)
     if (hudManager->getMode() != 4 && hudManager->getMode() != 5                 // +0x1E0 x5
         && hudManager->getMode() != 3 && hudManager->getMode() != 7
         && hudManager->getMode() != 8
-        && hudManager->findSpottedTarget(hit, targetPosition, 2000.0f, true)) {  // +0x14C
+        && hudManager->findSpottedTarget(hit, targetPosition, 2000.0f, false)) { // +0x14C
 
-        if (hit) {
-            const Mat4& hitTransform = hit->getAbsoluteTransformation();         // +0x80
-            targetPosition.x = hitTransform.m[12];
-            targetPosition.y = hitTransform.m[13];
-            targetPosition.z = hitTransform.m[14];
-        }
+        // [CHOSEN, not recovered] Retail passes true (copy the hit object's position) and then
+        // overwrites the target with the hit object's origin, so the range readout measures to an
+        // object's pivot. PR's bindiff TargetDistanceString (PRBF2.exe 0x7A7F99, 0x7A7FBA) keeps
+        // the ray's hit point for the distance and the X/Y/Z strings.
         const float distance = rangeFinderDistance(targetPosition, vehiclePosition);
         updateString(&m_field190,
             formatString(L"%i", static_cast<int>(distance)).c_str());
