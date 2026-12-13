@@ -14,6 +14,8 @@
 #include "../Geom/XpLightManager.h"
 #include "../Geom/ParticleSystem/ParticleSystemManager.h"
 #include "../Geom/UndergrowthSystem.h"   // typed vegetation quality calls
+#include "../Geom/Terrain.h"             // terrain quality: low-quality switch
+#include "../Geom/QuadPatch.h"           //   and the culler's LOD distance
 #include "RendDX9Base.h"
 #include "../RendMisc/IRenderer.h"     // sub_1000F8D0's typed Renderer calls
 #include "../RendMisc/IRenderView.h"   //   (+0x10 setDisplayMode, +0x48 / +0x50 and the views' +0x40 / +0x10)
@@ -453,6 +455,22 @@ void videoOptionsApplySettings(VideoOptions* vo)
         static_cast< ::dice::hfe::geom::UndergrowthSystem*>(::dice::hfe::geom::g_UndergrowthSystem);
     void* const skyDome     = ::dice::hfe::geom::g_SkyDome;
     void* const roads       = ::dice::hfe::geom::g_RoadCompiledRenderer;
+
+    // The live terrain first: the culler's LOD distance (64 / 80 / 100) and the low-quality switch.
+    if (::dice::hfe::geom::Terrain* const terrain = ::dice::hfe::geom::terrain())
+    {
+        if (wanted0 == 1 || wanted0 == 2 || wanted0 == 3)
+        {
+            ::dice::hfe::geom::TerrainCuller* const culler = terrain->m_culler;
+            culler->setLodDistance(wanted0 == 1 ? 64 : wanted0 == 2 ? 80 : 100);
+            // [CHOSEN, not recovered] PR's launcher (PatchTerrainLods) forces the distance to 800,
+            // or 50000 at terrain quality 3. PR's levels store
+            // crack-fix index ranges only above the culler's leaf nodes, so with retail's distances
+            // the leaf nodes bordering a finer LOD draw nothing and leave rings of holes.
+            culler->forceLodDistance(wanted0 == 3 ? 50000 : 800);
+            terrain->setLowQuality(wanted0 == 1);
+        }
+    }
 
     if (wanted0 == 1)
     {
