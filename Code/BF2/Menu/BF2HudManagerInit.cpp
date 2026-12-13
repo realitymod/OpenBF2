@@ -21,6 +21,7 @@
 #include "HudChat.h"
 #include "HudMessages.h"
 #include "HudColors.h"
+#include "PrHudVariables.h"
 #include "../Core/Debug.h"
 #include "../Core/EventManager.h"
 #include "../External/BFMeme/Data.h"
@@ -186,6 +187,7 @@ bool BF2HudManager::init()
     registerHudEvents();
     if (m_field0fc) {
         ref2System->loadMenu("Menu/InGame",nullptr);
+        registerPrHudVariables(); // [CHOSEN, not recovered] PR's HUD setup binds to them
         runHudScript("Menu/HUD/HudSetup/HudSetupMain.con");
         runHudScript("Menu/Nametag/nametags.con");
         const int texture=ref2System->loadTexture("Ingame/GeneralIcons/full.tga",true);

@@ -1794,6 +1794,90 @@ public:
     }
 };
 
+// hudItems.setString: executor 76C5B3, converter 76C62F (name A11B70, value A11B54, both lazy
+// statics, each one extracted token). The adapter's +1C result is discarded.
+class HudInformationStringStringBinding final : public HudConsoleBinding {
+public:
+    using HudConsoleBinding::HudConsoleBinding;
+
+    std::string execute(std::string* arguments, int count) override
+    {
+        return ConsoleObjectBaseImpl::execute(arguments, count);
+    }
+
+    void executeObjectMethod() override
+    {
+        if (m_argCount != 2) return;
+        const std::string name(*m_args[0]);
+        const std::string value(*m_args[1]);
+        m_hasReturnValue = false;
+        hudManager->getInformationAdapter()->setString(name, value); // +244, then adapter +1C
+    }
+
+    void setArgFromString(int index, const std::string& value) override
+    {
+        if (index == 1) {
+            static std::string name;
+            std::istringstream input(value);
+            input >> name;
+            m_args[0] = &name;
+        }
+        if (index == 2) {
+            static std::string text;
+            std::istringstream input(value);
+            input >> text;
+            m_args[1] = &text;
+        }
+    }
+
+    std::string getReturnValueAsString() const override
+    {
+        return std::string();
+    }
+};
+
+// hudItems.setFloat: executor 76C795, converter 76C7FC (name A11B94 lazy, value A11B90 a plain
+// static float). The adapter's +28 result is discarded.
+class HudInformationStringFloatBinding final : public HudConsoleBinding {
+public:
+    using HudConsoleBinding::HudConsoleBinding;
+
+    std::string execute(std::string* arguments, int count) override
+    {
+        return ConsoleObjectBaseImpl::execute(arguments, count);
+    }
+
+    void executeObjectMethod() override
+    {
+        if (m_argCount != 2) return;
+        const std::string name(*m_args[0]);
+        const float value = *reinterpret_cast<float*>(m_args[1]);
+        m_hasReturnValue = false;
+        hudManager->getInformationAdapter()->setFloat(name, value); // +244, then adapter +28
+    }
+
+    void setArgFromString(int index, const std::string& value) override
+    {
+        if (index == 1) {
+            static std::string name;
+            std::istringstream input(value);
+            input >> name;
+            m_args[0] = &name;
+        }
+        if (index == 2) {
+            static float number;
+            std::istringstream input(value);
+            input >> number;
+            m_args[1] = reinterpret_cast<std::string*>(&number);
+        }
+    }
+
+    std::string getReturnValueAsString() const override
+    {
+        return std::string();
+    }
+};
+
 // [CHOSEN, not recovered] Copies one string argument, clears return-value state and calls the target by const reference.
 template<void (BF2HudManager::*Method)(const std::string&)>
 class HudStringRefVoidBinding final : public HudConsoleBinding {
@@ -2085,8 +2169,8 @@ static HudBuilderCreateBarBinding<&Bf2HudBuilder::createTransformListNode> bindi
 static HudBuilderStringBinding<&Bf2HudBuilder::addTransformListNode> binding62("addTransformListNode", 0, 1, 1, "bool", true, Availability::Builder, {"std::string"}); // 762517 table9290A0
 static HudBuilderIntStringBinding<&Bf2HudBuilder::setTranformListNodePosVariable> binding63("setTranformListNodePosVariable", 0, 2, 2, "bool", true, Availability::Builder, {"int", "std::string"}); // 76265F table929140
 static HudBuilderIntPairBinding<&Bf2HudBuilder::setTranformListNodeOffset> binding64("setTranformListNodeOffset", 0, 2, 2, "bool", true, Availability::Builder, {"int", "int"}); // 762806 table9291E8
-static HudConsoleBinding binding65("createTileNode", 0, 6, 6, "bool", true, Availability::Builder, {"std::string", "std::string", "int", "int", "int", "int"}); // 762958 table929288
-static HudConsoleBinding binding66("setTileNodeOptions", 0, 3, 3, "bool", true, Availability::Builder, {"int", "int", "int"}); // 762CB3 table929320
+static HudBuilderCreateNodeBinding<&Bf2HudBuilder::createTileNode> binding65("createTileNode", 0, 6, 6, "bool", true, Availability::Builder, {"std::string", "std::string", "int", "int", "int", "int"}); // 762958 table929288; executor 762A5C, converter 762AFE
+static HudBuilderIntTripleBinding<&Bf2HudBuilder::setTileNodeOptions> binding66("setTileNodeOptions", 0, 3, 3, "bool", true, Availability::Builder, {"int", "int", "int"}); // 762CB3 table929320; executor 762E1B, converter 762D5C
 static HudBuilderCreateNodeBinding<&Bf2HudBuilder::createEditNode> binding67("createEditNode", 0, 6, 6, "bool", true, Availability::Builder, {"std::string", "std::string", "int", "int", "int", "int"}); // 762E61 table9293B8
 static HudBuilderIntBinding<&Bf2HudBuilder::setEditNodeData> binding68("setEditNodeData", 0, 1, 1, "bool", true, Availability::Builder, {"int"}); // 7631BC table929450
 static HudBuilderIntBinding<&Bf2HudBuilder::setEditNodeString> binding69("setEditNodeString", 0, 1, 1, "bool", true, Availability::Builder, {"int"}); // 7632B4 table9294E8
@@ -2147,7 +2231,7 @@ static HudBuilderBoolBinding<&Bf2HudBuilder::setButtonNodeDebug> binding123("set
 static HudBuilderCreateNodeBinding<&Bf2HudBuilder::createTextNode> binding124("createTextNode", 0, 6, 6, "bool", true, Availability::Builder, {"std::string", "std::string", "int", "int", "int", "int"}); // 76939A table92B6F0
 static HudBuilderStringBinding<&Bf2HudBuilder::setTextNodeString> binding125("setTextNodeString", 0, 1, 1, "bool", true, Availability::Builder, {"std::string"}); // 7696F5 table92B788
 static HudBuilderStringIntBinding<&Bf2HudBuilder::setTextNodeStyle> binding126("setTextNodeStyle", 0, 2, 2, "bool", true, Availability::Builder, {"std::string", "int"}); // 76983D table92B820
-static HudConsoleBinding binding127("setTextNodeOutLine", 0, 1, 1, "bool", true, Availability::Builder, {"std::string"}); // 7699E2 table92B8B8
+static HudBuilderStringBinding<&Bf2HudBuilder::setTextNodeOutLine> binding127("setTextNodeOutLine", 0, 1, 1, "bool", true, Availability::Builder, {"std::string"}); // 7699E2 table92B8B8, executor 769A55 -> +21C then 798760
 static HudBuilderFloatPairBinding<&Bf2HudBuilder::setTextNodeOutLineOffset> binding128("setTextNodeOutLineOffset", 0, 2, 2, "bool", true, Availability::Builder, {"float", "float"}); // 769B2A table92B950
 static HudBuilderStringBinding<&Bf2HudBuilder::setTextNodeStringVariable> binding129("setTextNodeStringVariable", 0, 1, 1, "bool", true, Availability::Builder, {"std::string"}); // 769C83 table92B9F0
 static HudBuilderStringBinding<&Bf2HudBuilder::setNodeShowVariable> binding130("setNodeShowVariable", 0, 1, 1, "bool", true, Availability::Builder, {"std::string"}); // 769DCB table92BA90
@@ -2184,8 +2268,8 @@ static HudConsoleBinding binding159("setDestinationBlend", 0, 1, 1, "void", fals
 static HudConsoleBinding binding160("setFilterColor", 0, 4, 4, "void", false, Availability::Map, {"float", "float", "float", "float"}); // 76C14F table92CC58
 static SetConsoleClassDefaults defaults4("HudItems", 2, 0);
 static HudInformationStringBoolBinding<&HudInformationAdapter::setBool> binding161("setBool", 0, 2, 2, "void", false, Availability::Information, {"std::string", "bool"}); // 76C386 table92CCF0; executor 76C417 -> +244 then adapter +0C 785D00, converter 76C47A (string A11B34, bool A11B30)
-static HudConsoleBinding binding162("setString", 0, 2, 2, "void", false, Availability::Information, {"std::string", "std::string"}); // 76C527 table92CD80
-static HudConsoleBinding binding163("setFloat", 0, 2, 2, "void", false, Availability::Information, {"std::string", "float"}); // 76C704 table92CE10
+static HudInformationStringStringBinding binding162("setString", 0, 2, 2, "void", false, Availability::Information, {"std::string", "std::string"}); // 76C527 table92CD80; executor 76C5B3 -> +244 then adapter +1C, converter 76C62F (strings A11B70, A11B54)
+static HudInformationStringFloatBinding binding163("setFloat", 0, 2, 2, "void", false, Availability::Information, {"std::string", "float"}); // 76C704 table92CE10; executor 76C795 -> +244 then adapter +28, converter 76C7FC (string A11B94, float A11B90)
 static SetConsoleClassDefaults defaults5("SquadLeader", 2, 0);
 static HudIntBoolVoidBinding<&BF2HudManager::sendOrder, 164> binding164("sendOrder", 0, 2, 2, "void", false, Availability::Manager, {"int", "bool"}); // 76C8A9 table92CEA0, executor 76CDF1 (folded with row 170), converter 76C93A -> +33C
 static HudIntBoolVoidBinding<&BF2HudManager::sendRequest, 165> binding165("sendRequest", 0, 2, 2, "void", false, Availability::Manager, {"int", "bool"}); // 76C9C1 table92CF30, executor 76CAD9, converter 76CA52 -> +340

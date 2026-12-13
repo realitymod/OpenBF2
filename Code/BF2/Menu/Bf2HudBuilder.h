@@ -19,6 +19,9 @@ public:
     bool createMapNode(std::string parent, std::string name);   // 796530, stores the map at +08
     bool createPictureNode(std::string parent, std::string name,
                            int x, int y, int width, int height);
+    bool createTileNode(std::string parent, std::string name,
+                        int x, int y, int width, int height);
+    bool setTileNodeOptions(int tileCount, int tileLength, int horizontal);
     bool setPictureNodeTexture(std::string texture);
     bool setPictureNodeVariableTexture(std::string variable);
     bool setPictureNodeRotateVariable(std::string variable);
@@ -48,6 +51,7 @@ public:
                         int x, int y, int width, int height);
     bool setTextNodeString(std::string text);
     bool setTextNodeStyle(std::string font, int alignment);
+    bool setTextNodeOutLine(std::string font);
     bool setTextNodeOutLineOffset(float x, float y);
     bool setTextNodeStringVariable(std::string variable);
     bool setNodeShowVariable(std::string name);
