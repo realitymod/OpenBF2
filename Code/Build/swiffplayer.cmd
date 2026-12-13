@@ -65,10 +65,10 @@ rem   "gameswf.h" (as DICE's SwiffPlayer subdir did); the gameswf TUs already re
 rem   this is additive and harmless. "%EXT%" (the root, for "base/xxx.h") stays first.
 rem /DDEDICATED=0 + /FI Core\BuildConfig.h, 2026-09-02: the IMAGE define. This DLL is part of the CLIENT
 rem configuration of the shared source; see Code\Build\renddx9.cmd.
-set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W3 /FS /Zi ^
+set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W3 /Z7 ^
  /I "%EXT%" /I "%EXT%\gameswf" ^
  /DBF2_IMAGE_SWIFFPLAYER %PLUGIN_ABI% /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE ^
- /wd4100 /wd4127 /wd4244 /wd4267 /wd4291 /wd4305 /wd4996 /Fd"%OUT%\SwiffPlayer.pdb"
+ /wd4100 /wd4127 /wd4244 /wd4267 /wd4291 /wd4305 /wd4996
 
 echo   Native host ABI, CRT=%CRT%
 echo   CODE=%CODE%
@@ -78,7 +78,6 @@ if not exist "%OUT%" mkdir "%OUT%"
 if not exist "%OUT%" exit /b 1
 if not exist "%BIN%" mkdir "%BIN%"
 if not exist "%BIN%" exit /b 1
-del /q "%OUT%\*.obj" >nul 2>&1
 del /q "%OUT%\*.log" >nul 2>&1
 
 rem ---------------------------------------------------------------------------
@@ -150,29 +149,19 @@ set SOURCES=^
  "%SWF%\SwiffCrashLog.cpp" ^
  "%SWF%\SwiffPlayerModule.cpp"
 
-set OK=0
-set BAD=0
+type nul > "%OUT%\compile.lst"
 set /a OBJN=0
 for %%F in (%SOURCES%) do (
     set /a OBJN+=1
-    cl %FLAGS% /Fo"%OUT%\!OBJN!_%%~nF.obj" "%%F" >"%OUT%\cl_%%~nF.log" 2>&1
-    if errorlevel 1 (
-        set /a BAD+=1
-        echo   COMPILE FAIL %%~nxF
-        type "%OUT%\cl_%%~nF.log"
-    ) else (
-        set /a OK+=1
-    )
+    >>"%OUT%\compile.lst" echo %OUT%\!OBJN!_%%~nF.obj^|%%~F^|FLAGS
 )
-
-rem Frontier.cpp - the shared instrument, compiled here with the SwiffPlayer log file, env var and
-rem banner (defaults in the file are RendDX9's, so renddx9.cmd stays byte-for-byte unchanged).
+rem Frontier.cpp - the shared instrument, compiled with this DLL's log file, env var and banner.
+set FRONTIER_FLAGS=%FLAGS% /DRD9ABI_LOG_FILENAME=\"SwiffPlayerRebuilt.log\" /DRD9ABI_FRONTIER_ENV=\"BF2_SWIFFPLAYER_FRONTIER\" /DRD9ABI_LOG_BANNER=\"SwiffPlayer_replacement\"
 set /a OBJN+=1
-cl %FLAGS% /DRD9ABI_LOG_FILENAME=\"SwiffPlayerRebuilt.log\" /DRD9ABI_FRONTIER_ENV=\"BF2_SWIFFPLAYER_FRONTIER\" /DRD9ABI_LOG_BANNER=\"SwiffPlayer_replacement\" /Fo"%OUT%\!OBJN!_Frontier.obj" "%RD9ABI%\Frontier.cpp" >"%OUT%\cl_Frontier.log" 2>&1
-if errorlevel 1 ( set /a BAD+=1 & echo   COMPILE FAIL Frontier.cpp & type "%OUT%\cl_Frontier.log" ) else ( set /a OK+=1 )
+>>"%OUT%\compile.lst" echo %OUT%\!OBJN!_Frontier.obj^|%RD9ABI%\Frontier.cpp^|FRONTIER_FLAGS
 
-echo   %OK% compiled, %BAD% failed
-if not "%BAD%"=="0" exit /b 1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0plugin_compile.ps1" -List "%OUT%\compile.lst" -Out "%OUT%"
+if errorlevel 1 exit /b 1
 
 rem ---------------------------------------------------------------------------
 rem STEP 3 - link the DLL. /DEF gives the two undecorated exports and pins their ordinals to the
@@ -190,6 +179,11 @@ rem     ModuleCommon.h documents in the shipped images.
 rem winmm.lib - timeGetTime, used by tu_timer::get_ticks on a LIVE path; the shipped image imports
 rem   WINMM for it. dsound/wsock32/advapi32/ole32 are the VoIP/settings surface (Stage 6), not linked
 rem   yet - link demand will name them when that lands.
+if not exist "%BIN%\SwiffPlayer.dll" echo.>"%OUT%\relink.flag"
+if not exist "%OUT%\relink.flag" (
+    echo [3/4] linking - up to date
+    goto :link_done
+)
 echo [3/4] linking
 link /nologo /DLL /MACHINE:X86 /BASE:0x10000000 /DEBUG /OPT:REF /OPT:ICF ^
      /DEF:"%ABI%\SwiffPlayer.def" ^
@@ -203,6 +197,8 @@ if errorlevel 1 (
     type "%OUT%\link.log"
     exit /b 1
 )
+del "%OUT%\relink.flag"
+:link_done
 
 rem ---------------------------------------------------------------------------
 rem STEP 4 - the ABI checks that matter, run every build. findstr, NOT find (find is shadowed by the

@@ -23,6 +23,10 @@ rem arrives as %~1=-arch, %~2=x86. Accept both that and a bare "x86".
 if /i "%VSDEVCMD_ARCH%"=="-arch" set "VSDEVCMD_ARCH=%~2"
 if not defined VSDEVCMD_ARCH set "VSDEVCMD_ARCH=x86"
 
+rem Already inside a developer environment for this target (for example a plugin script run by the
+rem CMake build): VsDevCmd.bat would only re-resolve the same PATH, INCLUDE and LIB, for seconds.
+if /i "%VSCMD_ARG_TGT_ARCH%"=="%VSDEVCMD_ARCH%" where cl.exe >nul 2>&1 && exit /b 0
+
 rem Locate vswhere. The path lives under Program Files (x86) on every install.
 set "VSDEVCMD_VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if not exist "%VSDEVCMD_VSWHERE%" set "VSDEVCMD_VSWHERE=%ProgramFiles%\Microsoft Visual Studio\Installer\vswhere.exe"

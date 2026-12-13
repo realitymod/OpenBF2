@@ -89,9 +89,8 @@ rem /DDEDICATED=0 + /FI Core\BuildConfig.h - the IMAGE define; this DLL belongs 
 rem                            .
 rem /DNDEBUG                  - the shipped image is a release build: no asserts.
 rem No /Gr: the conventions the ABI needs are spelled out in ITextureAtlas.h.
-set FLAGS=/nologo /c /MT /O2 /std:c++14 /permissive /EHsc /W4 /wd4100 /wd4127 /Zi /FS ^
- /DBF2_IMAGE_TEXTUREATLASBUILDER /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE ^
- /Fd"%OUT%\TextureAtlasBuilder.pdb"
+set FLAGS=/nologo /c /MT /O2 /std:c++14 /permissive /EHsc /W4 /wd4100 /wd4127 /Z7 ^
+ /DBF2_IMAGE_TEXTUREATLASBUILDER /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE
 
 echo   Native atlas heap, CRT=/MT
 echo   CODE=%CODE%
@@ -103,7 +102,6 @@ if not exist "%OUT%" mkdir "%OUT%"
 if not exist "%OUT%" goto :fail
 if not exist "%BIN%" mkdir "%BIN%"
 if not exist "%BIN%" goto :fail
-del /q "%OUT%\*.obj" >nul 2>&1
 del /q "%OUT%\*.log" >nul 2>&1
 
 rem ---------------------------------------------------------------------------
@@ -137,29 +135,25 @@ set SOURCES=^
  "%SRC%\TextureAtlasD3D9.cpp"
 if "%DXERR_STANDIN%"=="1" set SOURCES=!SOURCES! "%SRC%\DxErr9StandIn.cpp"
 
-set OK=0
-set BAD=0
+type nul > "%OUT%\compile.lst"
 set /a OBJN=0
 for %%F in (%SOURCES%) do (
     set /a OBJN+=1
-    cl %FLAGS% /Fo"%OUT%\!OBJN!_%%~nF.obj" "%%~F" >"%OUT%\cl_%%~nF.log" 2>&1
-    if errorlevel 1 (
-        set /a BAD+=1
-        echo   COMPILE FAIL %%~nxF
-        type "%OUT%\cl_%%~nF.log"
-    ) else (
-        set /a OK+=1
-        findstr /c:"warning C" "%OUT%\cl_%%~nF.log" >nul && type "%OUT%\cl_%%~nF.log"
-    )
+    >>"%OUT%\compile.lst" echo %OUT%\!OBJN!_%%~nF.obj^|%%~F^|FLAGS
 )
-echo   %OK% compiled, %BAD% failed
-if not "%BAD%"=="0" goto :fail
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0plugin_compile.ps1" -List "%OUT%\compile.lst" -Out "%OUT%" -ShowWarnings
+if errorlevel 1 goto :fail
 
 rem ---------------------------------------------------------------------------
 rem STEP 3 - link. /DEF pins the twelve exports to the shipped ordinals and marks the vftables DATA.
 rem legacy_stdio_float_rounding.obj - VC7.1's round-half-up for %g ties (see the header).
 rem No d3d9.lib: the shipped image has no d3d9 import; the device arrives through create().
 rem ---------------------------------------------------------------------------
+if not exist "%BIN%\TextureAtlasBuilder.dll" echo.>"%OUT%\relink.flag"
+if not exist "%OUT%\relink.flag" (
+    echo [3/4] linking - up to date
+    goto :link_done
+)
 echo [3/4] linking
 link /nologo /DLL /MACHINE:X86 /BASE:0x10000000 /DEBUG /OPT:REF /OPT:ICF ^
      /DEF:"%ABI%\TextureAtlasBuilderExports.def" ^
@@ -173,6 +167,8 @@ echo   LINK FAILED - see "%OUT%\link.log"
 type "%OUT%\link.log"
 goto :fail
 :link_ok
+del "%OUT%\relink.flag"
+:link_done
 findstr /c:"warning LNK" "%OUT%\link.log" >nul && type "%OUT%\link.log"
 
 rem ---------------------------------------------------------------------------

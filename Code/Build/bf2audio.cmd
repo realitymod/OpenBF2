@@ -69,10 +69,10 @@ rem                    keeps the server's null-engine static objects out of Null
 rem /DDEDICATED=0 + /FI Core\BuildConfig.h - the IMAGE define; this DLL is part of the CLIENT
 rem                    configuration of the shared source.
 rem /DNDEBUG         - the shipped image is a release build: no CRT asserts.
-set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W3 /FS /Zi ^
+set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W3 /Z7 ^
  %VORBIS_INC% ^
  /DBF2_IMAGE_BF2AUDIO %PLUGIN_ABI% %VORBIS_DEF% /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE ^
- /wd4100 /wd4127 /wd4244 /wd4267 /wd4291 /wd4305 /wd4996 /Fd"%OUT%\BF2Audio.pdb"
+ /wd4100 /wd4127 /wd4244 /wd4267 /wd4291 /wd4305 /wd4996
 
 echo   Native host ABI, CRT=%CRT%
 echo   CODE=%CODE%
@@ -82,7 +82,6 @@ if not exist "%OUT%" mkdir "%OUT%"
 if not exist "%OUT%" exit /b 1
 if not exist "%BIN%" mkdir "%BIN%"
 if not exist "%BIN%" exit /b 1
-del /q "%OUT%\*.obj" >nul 2>&1
 del /q "%OUT%\*.log" >nul 2>&1
 
 rem ---------------------------------------------------------------------------
@@ -120,49 +119,33 @@ set SOURCES=^
  "%SND%\WavFileFormat.cpp" ^
  "%SND%\Win32System.cpp"
 
-set OK=0
-set BAD=0
+type nul > "%OUT%\compile.lst"
 set /a OBJN=0
 for %%F in (%SOURCES%) do (
     set /a OBJN+=1
-    cl %FLAGS% /Fo"%OUT%\!OBJN!_%%~nF.obj" "%%F" >"%OUT%\cl_%%~nF.log" 2>&1
-    if errorlevel 1 (
-        set /a BAD+=1
-        echo   COMPILE FAIL %%~nxF
-        type "%OUT%\cl_%%~nF.log"
-    ) else (
-        set /a OK+=1
-    )
+    >>"%OUT%\compile.lst" echo %OUT%\!OBJN!_%%~nF.obj^|%%~F^|FLAGS
 )
-
 rem The Ogg Vorbis decoder (C, third-party: no image define, no BuildConfig, its own warning set).
 if "%VORBIS_ON%"=="1" (
-    set CFLAGS=/nologo /c %CRT% /W3 /FS /Zi /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE ^
-     /I "%OGG%\include" /I "%VORBIS%\include" /I "%VORBIS%\lib" /wd4018 /wd4101 /wd4146 /wd4244 /wd4267 /wd4305 /wd4700 /wd4996 /Fd"%OUT%\BF2Audio.pdb"
+    set CFLAGS=/nologo /c %CRT% /W3 /Z7 /DWIN32 /D_WINDOWS /DNDEBUG /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_DEPRECATE ^
+     /I "%OGG%\include" /I "%VORBIS%\include" /I "%VORBIS%\lib" /wd4018 /wd4101 /wd4146 /wd4244 /wd4267 /wd4305 /wd4700 /wd4996
     for %%F in ("%OGG%\src\bitwise.c" "%OGG%\src\framing.c" "%VORBIS%\lib\analysis.c" "%VORBIS%\lib\bitrate.c" "%VORBIS%\lib\block.c" ^
                 "%VORBIS%\lib\codebook.c" "%VORBIS%\lib\envelope.c" "%VORBIS%\lib\floor0.c" "%VORBIS%\lib\floor1.c" "%VORBIS%\lib\info.c" ^
                 "%VORBIS%\lib\lookup.c" "%VORBIS%\lib\lpc.c" "%VORBIS%\lib\lsp.c" "%VORBIS%\lib\mapping0.c" "%VORBIS%\lib\mdct.c" ^
                 "%VORBIS%\lib\psy.c" "%VORBIS%\lib\registry.c" "%VORBIS%\lib\res0.c" "%VORBIS%\lib\sharedbook.c" "%VORBIS%\lib\smallft.c" ^
                 "%VORBIS%\lib\synthesis.c" "%VORBIS%\lib\vorbisfile.c" "%VORBIS%\lib\window.c") do (
         set /a OBJN+=1
-        cl !CFLAGS! /Fo"%OUT%\!OBJN!_%%~nF.obj" "%%~F" >"%OUT%\cl_%%~nF.log" 2>&1
-        if errorlevel 1 (
-            set /a BAD+=1
-            echo   COMPILE FAIL %%~nxF
-            type "%OUT%\cl_%%~nF.log"
-        ) else (
-            set /a OK+=1
-        )
+        >>"%OUT%\compile.lst" echo %OUT%\!OBJN!_%%~nF.obj^|%%~F^|CFLAGS
     )
 )
 
-rem Frontier.cpp - the shared instrument, compiled here with this DLL's log file, env var and banner.
+rem Frontier.cpp - the shared instrument, compiled with this DLL's log file, env var and banner.
+set FRONTIER_FLAGS=%FLAGS% /DRD9ABI_LOG_FILENAME=\"BF2AudioRebuilt.log\" /DRD9ABI_FRONTIER_ENV=\"BF2_BF2AUDIO_FRONTIER\" /DRD9ABI_LOG_BANNER=\"BF2Audio_replacement\"
 set /a OBJN+=1
-cl %FLAGS% /DRD9ABI_LOG_FILENAME=\"BF2AudioRebuilt.log\" /DRD9ABI_FRONTIER_ENV=\"BF2_BF2AUDIO_FRONTIER\" /DRD9ABI_LOG_BANNER=\"BF2Audio_replacement\" /Fo"%OUT%\!OBJN!_Frontier.obj" "%RD9ABI%\Frontier.cpp" >"%OUT%\cl_Frontier.log" 2>&1
-if errorlevel 1 ( set /a BAD+=1 & echo   COMPILE FAIL Frontier.cpp & type "%OUT%\cl_Frontier.log" ) else ( set /a OK+=1 )
+>>"%OUT%\compile.lst" echo %OUT%\!OBJN!_Frontier.obj^|%RD9ABI%\Frontier.cpp^|FRONTIER_FLAGS
 
-echo   %OK% compiled, %BAD% failed
-if not "%BAD%"=="0" exit /b 1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0plugin_compile.ps1" -List "%OUT%\compile.lst" -Out "%OUT%"
+if errorlevel 1 exit /b 1
 
 rem ---------------------------------------------------------------------------
 rem STEP 3 - link the DLL. /DEF gives the two undecorated exports with the shipped ordinals.
@@ -170,6 +153,11 @@ rem dsound.lib - DirectSoundEnumerateA, the device probe in Win32System.cpp (the
 rem   ONLY DSOUND import). OpenAL is never linked: BfOpenAL.cpp loads BF2OpenAL.dll / OpenAL32.dll
 rem   by name at provider open, exactly as shipped.
 rem ---------------------------------------------------------------------------
+if not exist "%BIN%\BF2Audio.dll" echo.>"%OUT%\relink.flag"
+if not exist "%OUT%\relink.flag" (
+    echo [3/4] linking - up to date
+    goto :link_done
+)
 echo [3/4] linking
 link /nologo /DLL /MACHINE:X86 /BASE:0x10000000 /DEBUG /OPT:REF /OPT:ICF ^
      /DEF:"%ABI%\BF2Audio.def" ^
@@ -183,6 +171,8 @@ if errorlevel 1 (
     type "%OUT%\link.log"
     exit /b 1
 )
+del "%OUT%\relink.flag"
+:link_done
 
 rem ---------------------------------------------------------------------------
 rem STEP 4 - the ABI checks that matter, run every build. findstr, NOT find.

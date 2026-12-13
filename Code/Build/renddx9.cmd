@@ -55,13 +55,14 @@ rem   Memory.dll. Recovered objects mix new/delete with engineAlloc/engineFree, 
 rem   terminate in one heap.
 rem /DBF2_IMAGE_RENDDX9 - the guard that admits the four module translation units under Code\BF2.
 rem   Without it they compile to nothing, which is exactly what build.cmd's recursive sweep sees.
-rem /Zi + /DEBUG below - a fault in this DLL has to resolve to FILE:LINE, or the whole
-rem   instrument-and-compare workflow the handoff describes cannot be run.
+rem /Z7 + /DEBUG below - a fault in this DLL has to resolve to FILE:LINE, or the whole
+rem   instrument-and-compare workflow the handoff describes cannot be run. /Z7 keeps the debug
+rem   info in each object, so plugin_compile.ps1 can compile in parallel without a shared PDB.
 rem /DDEDICATED=0 + /FI Core\BuildConfig.h, 2026-09-02: the IMAGE define. This DLL is part of the CLIENT
 rem configuration of the shared source, so client-only regions under #if !DEDICATED are compiled here and
 rem the header errors if a compile line forgets to say which image it builds.
-set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W4 /wd4100 /wd4127 /Zi /FS ^
- /DBF2_IMAGE_RENDDX9 %PLUGIN_ABI% /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /D_CRT_SECURE_NO_WARNINGS /Fd"%OUT%\RendDX9.pdb"
+set FLAGS=/nologo /c %CRT% /std:c++14 /permissive /EHsc /W4 /wd4100 /wd4127 /Z7 ^
+ /DBF2_IMAGE_RENDDX9 %PLUGIN_ABI% /DDEDICATED=0 /FI"%BF2%\Core\BuildConfig.h" /DWIN32 /D_WINDOWS /D_CRT_SECURE_NO_WARNINGS
 rem BF2_RENDDX9_EDITOR=1 (set only by Code\Tools\BF2Editor\renddx9_for_editor.cmd): the editor's own
 rem flavour. /DBF2_IMAGE_EDITOR=1 admits the editor-only regions of shared RendDX9 TUs (AGENTS.md, Editor
 rem front: editor-only needs in shared code go behind the editor image define, never into game behaviour).
@@ -69,7 +70,6 @@ if "%BF2_RENDDX9_EDITOR%"=="1" set FLAGS=%FLAGS% /DBF2_IMAGE_EDITOR=1
 
 if not exist "%OUT%" mkdir "%OUT%"
 if not exist "%BIN%" mkdir "%BIN%"
-del /q "%OUT%\*.obj" >nul 2>&1
 del /q "%OUT%\*.log" >nul 2>&1
 
 rem ---------------------------------------------------------------------------
@@ -246,37 +246,22 @@ rem Roads step 3 (2026-10-01): the native host's EventNode shape for the Heightm
 rem RoadEditable::projectToTerrain posts.
 set CONSOLE_SOURCES=!CONSOLE_SOURCES! "%BF2%\Geom\HeightmapEventNode.cpp"
 
-set OK=0
-set BAD=0
+type nul > "%OUT%\compile.lst"
 set /a OBJN=0
 rem Objects are NUMBERED for the same reason build.cmd numbers its own: the output directory is flat,
 rem and Geom\ModuleGeom.cpp meeting a future GeomMisc\ModuleGeom.cpp would silently overwrite one
 rem object with the other and make a written body look unwritten at link time.
 for %%F in (%SOURCES%) do (
     set /a OBJN+=1
-    cl %FLAGS% /Fo"%OUT%\!OBJN!_%%~nF.obj" "%%F" >"%OUT%\cl_%%~nF.log" 2>&1
-    if errorlevel 1 (
-        set /a BAD+=1
-        echo   COMPILE FAIL %%~nxF
-        type "%OUT%\cl_%%~nF.log"
-    ) else (
-        set /a OK+=1
-    )
+    >>"%OUT%\compile.lst" echo %OUT%\!OBJN!_%%~nF.obj^|%%~F^|FLAGS
 )
-rem Second loop continues the same OBJN so object numbering stays unique across both lists.
+rem The console list continues the same OBJN so object numbering stays unique across both lists.
 for %%F in (%CONSOLE_SOURCES%) do (
     set /a OBJN+=1
-    cl %FLAGS% /Fo"%OUT%\!OBJN!_%%~nF.obj" "%%F" >"%OUT%\cl_%%~nF.log" 2>&1
-    if errorlevel 1 (
-        set /a BAD+=1
-        echo   COMPILE FAIL %%~nxF
-        type "%OUT%\cl_%%~nF.log"
-    ) else (
-        set /a OK+=1
-    )
+    >>"%OUT%\compile.lst" echo %OUT%\!OBJN!_%%~nF.obj^|%%~F^|FLAGS
 )
-echo   %OK% compiled, %BAD% failed
-if not "%BAD%"=="0" exit /b 1
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0plugin_compile.ps1" -List "%OUT%\compile.lst" -Out "%OUT%"
+if errorlevel 1 exit /b 1
 
 rem ---------------------------------------------------------------------------
 rem STEP 3 - link the DLL.
@@ -285,6 +270,11 @@ rem /DEF gives the two undecorated exports and pins their ordinals to the shippe
 rem /BASE:0x10000000 matches the shipped image base. Cosmetic under ASLR, and kept because a
 rem   side-by-side dumpbin of the two DLLs is a check this rebuild will want to keep running.
 rem ---------------------------------------------------------------------------
+if not exist "%BIN%\RendDX9.dll" echo.>"%OUT%\relink.flag"
+if not exist "%OUT%\relink.flag" (
+    echo [3/4] linking - up to date
+    goto :link_done
+)
 echo [3/4] linking
 link /nologo /DLL /MACHINE:X86 /BASE:0x10000000 /DEBUG ^
      /DEF:"%ABI%\RendDX9.def" ^
@@ -298,6 +288,8 @@ if errorlevel 1 (
     type "%OUT%\link.log"
     exit /b 1
 )
+del "%OUT%\relink.flag"
+:link_done
 
 rem ---------------------------------------------------------------------------
 rem STEP 4 - the ABI checks that matter, run every build.
