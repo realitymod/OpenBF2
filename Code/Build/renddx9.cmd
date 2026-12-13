@@ -253,25 +253,25 @@ rem /BASE:0x10000000 matches the shipped image base. Cosmetic under ASLR, and ke
 rem   side-by-side dumpbin of the two DLLs is a check this rebuild will want to keep running.
 rem ---------------------------------------------------------------------------
 if not exist "%BIN%\RendDX9.dll" echo.>"%OUT%\relink.flag"
+rem No goto here: cmd's label search misses labels in this LF-terminated file.
 if not exist "%OUT%\relink.flag" (
     echo [3/4] linking - up to date
-    goto :link_done
+) else (
+    echo [3/4] linking
+    link /nologo /DLL /MACHINE:X86 /BASE:0x10000000 /DEBUG ^
+         /DEF:"%ABI%\RendDX9.def" ^
+         /OUT:"%BIN%\RendDX9.dll" ^
+         /PDB:"%BIN%\RendDX9.pdb" ^
+         /IMPLIB:"%OUT%\RendDX9.lib" ^
+         /MAP:"%OUT%\RendDX9.map" ^
+         "%OUT%\*.obj" "%D3DX_LIB%" "%OUT%\binkw32.lib" "%OUT%\TextureAtlasBuilder.lib" kernel32.lib user32.lib d3d9.lib > "%OUT%\link.log" 2>&1
+    if errorlevel 1 (
+        echo   LINK FAILED - see "%OUT%\link.log"
+        type "%OUT%\link.log"
+        exit /b 1
+    )
+    del "%OUT%\relink.flag"
 )
-echo [3/4] linking
-link /nologo /DLL /MACHINE:X86 /BASE:0x10000000 /DEBUG ^
-     /DEF:"%ABI%\RendDX9.def" ^
-     /OUT:"%BIN%\RendDX9.dll" ^
-     /PDB:"%BIN%\RendDX9.pdb" ^
-     /IMPLIB:"%OUT%\RendDX9.lib" ^
-     /MAP:"%OUT%\RendDX9.map" ^
-     "%OUT%\*.obj" "%D3DX_LIB%" "%OUT%\binkw32.lib" "%OUT%\TextureAtlasBuilder.lib" kernel32.lib user32.lib d3d9.lib > "%OUT%\link.log" 2>&1
-if errorlevel 1 (
-    echo   LINK FAILED - see "%OUT%\link.log"
-    type "%OUT%\link.log"
-    exit /b 1
-)
-del "%OUT%\relink.flag"
-:link_done
 
 rem ---------------------------------------------------------------------------
 rem STEP 4 - the ABI checks that matter, run every build.
