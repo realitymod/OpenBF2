@@ -1414,14 +1414,16 @@ void Bf2MenuMapNode::clearOverheadCamera()
     if (player) player->setCommanderCamOverhead(false);               // PE +C4 = ELF +C8
 }
 
-// 7782F5, the tail modes 17 and 18 share. 0.9f on both map alphas, the satellite
+// 7782F5, the tail modes 17 and 18 share. Both map alphas (0.9 in retail), the satellite
 // state cleared, the scan sound stopped and ECHud 76 posted.
 void Bf2MenuMapNode::applySquadViewTail(int mode)
 {
     m_satelliteScanY = 0.0f; m_satelliteScanX = 0.0f;
     m_fielda8c = 0;
     m_satelliteActive = false;
-    m_field700 = 0.9f; m_field718 = 0.9f;
+    // [CHOSEN, not recovered] Retail draws the squad and squad-create screens' map at 0.9 opacity;
+    // PR's shipped OpaqueMap (PRBF2.exe 0x7782F5) makes it opaque like every other map view.
+    m_field700 = 1.0f; m_field718 = 1.0f;
     m_field704 = 1.0f;
     m_field708[1] = 0.0f;
     stopSatelliteScanSound();                       // A23DC0 +34, in both the 17 and the 18 arm
