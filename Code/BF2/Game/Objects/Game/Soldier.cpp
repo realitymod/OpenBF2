@@ -2949,8 +2949,13 @@ void Soldier::stopManDownEffect()
     if (!isDedicated())
     {
         INametagManager* const nametags = SingletonServer::m_iNametagManager; // ds:9A5970
-        if (nametags)
-            nametags->addTouchItem(getOccupingPlayer());                      // PE +0x30
+        // [CHOSEN, not recovered] Retail passes the occupant unchecked, and addTouchItem
+        // dereferences it. A downed body whose player respawned elsewhere or left has none, so
+        // reviving it crashed every client at once. PR's bindiff RandomMassCtd (PRBF2.exe
+        // 0x5A5DFC) skips the refresh for every revive; only the empty body is skipped here.
+        IPlayer* const occupant = getOccupingPlayer();
+        if (nametags && occupant)
+            nametags->addTouchItem(occupant);                                 // PE +0x30
     }
 }
 
