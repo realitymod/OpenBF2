@@ -189,6 +189,13 @@ bool BF2HudManager::init()
         ref2System->loadMenu("Menu/InGame",nullptr);
         registerPrHudVariables(); // [CHOSEN, not recovered] PR's HUD setup binds to them
         runHudScript("Menu/HUD/HudSetup/HudSetupMain.con");
+        // [CHOSEN, not recovered] PR's launcher writes "run common\TR_Scripts\updinit.con" into
+        // the updinit button once the HUD exists; the script moves that button away and shows
+        // updbuts. Its "debugger" variant also binds the upd_launcher overlay (black screen,
+        // LAUNCHER_LINK_FAILED) to DemoRecInterfaceShow, which keeps it hidden without the
+        // launcher's 200 ms NodeInPercent writes.
+        io::mainConsole->run("common/TR_Scripts/updinit.con", "debugger", "", "", "", "", "", "", "",
+                             io::Console::ignoredString_);
         runHudScript("Menu/Nametag/nametags.con");
         const int texture=ref2System->loadTexture("Ingame/GeneralIcons/full.tga",true);
         ref2System->setDefaultTexture(texture);
