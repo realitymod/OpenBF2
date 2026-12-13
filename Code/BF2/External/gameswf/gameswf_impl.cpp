@@ -1515,7 +1515,9 @@ namespace gameswf
 				// Can't open cache file; don't sweat it.
 				IF_VERBOSE_PARSE(log_msg("note: couldn't open cache file '%s'\n", cache_filename.c_str()));
 
-				m->generate_font_bitmaps();	// can't read cache, so generate font texture data.
+				// [DICE-MOD SwiffPlayer] No generate_font_bitmaps() here: the shipped
+				// create_movie_sub only logs the note (SwiffPlayer.dll 0x1007D4CF) and falls
+				// through to deleting the cache stream. Without glyph textures, static text draws the glyph outlines.
 			}
 			else
 			{
