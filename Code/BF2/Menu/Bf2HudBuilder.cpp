@@ -30,6 +30,7 @@
 #include "Bf2ObjectMarkerNode.h"
 #include "Bf2ObjectSelectionNode.h"
 #include "Bf2TransformNode.h"
+#include "Bf2TileNode.h"
 #include "../Core/Debug.h"
 #include "../Core/StringUtil.h"
 #include "../Game/HudInformationLayer.h"
@@ -738,6 +739,30 @@ bool Bf2HudBuilder::setTextNodeStyle(std::string font, int alignment)
     }
     Debug(DebugTypeError, builderSource, 1286, "")
         << "Failed setting Style on node: " << m_field018;
+    return false;
+}
+
+// PE798760..7988DF. Loads the outline font into m_field090 and hands it to the text
+// node's style as its shadow font; success is a hard true, not the setter's result.
+// m_system is used unchecked. A missing font or style reports line1306 and then
+// falls through to the node report on line1309, as a missing node does alone.
+bool Bf2HudBuilder::setTextNodeOutLine(std::string font)
+{
+    meme::Bf2TextNode* node = builderCast<meme::Bf2TextNode>(m_field014);
+    if (node) {
+        m_field090 = m_system->loadFont(font.c_str());
+        if (m_field090) {
+            meme::Bf2Style* style = builderCast<meme::Bf2Style>(node->getStyleForHud());
+            if (style) {
+                style->setShadowFont(m_field090);
+                return true;
+            }
+        }
+        Debug(DebugTypeError, builderSource, 1306, "")
+            << "Font: " << font << "not found!";
+    }
+    Debug(DebugTypeError, builderSource, 1309, "")
+        << "Failed setting outline on node: " << m_field018;
     return false;
 }
 
@@ -1503,6 +1528,31 @@ meme::Node* Bf2HudBuilder::findNodePredecessor(std::string parent, std::string n
     return listed ? current : nullptr;
 }
 
+// PE79C110..79C2D4. Creates a tile node with zero tiles inside a positioned
+// transform and registers it beneath parent. The transform uses name; its tile
+// child uses the TileNode suffix. setTileNodeOptions supplies the tile layout.
+bool Bf2HudBuilder::createTileNode(std::string parent, std::string name,
+                                   int x, int y, int width, int height)
+{
+    if (findNodePredecessor(parent, name)) {
+        Debug(DebugTypeError, builderSource, 632, "")
+            << "Node: " << name << ", already exists!!";
+        return false;
+    }
+    void* allocation = ::operator new(sizeof(meme::Bf2TileNode));
+    meme::Bf2TileNode* tile = nullptr;
+    if (allocation) {
+        const std::string tileName = name + "TileNode";
+        tile = new(allocation) meme::Bf2TileNode(tileName.c_str(), 0);
+    }
+    allocation = ::operator new(sizeof(meme::Bf2TransformNode));
+    meme::Bf2TransformNode* transform = allocation
+        ? new(allocation) meme::Bf2TransformNode(name.c_str(), x, y, width, height)
+        : nullptr;
+    transform->setChild(1, tile);
+    return registerNode(parent, transform, tile, 0);
+}
+
 // PE795FC0..7960A3. A branching parent starts at child1; otherwise start at
 // the parent. The extra named-successor child read has a discarded result in
 // retail; preserve the virtual call rather than treating it as dead code.
@@ -1623,6 +1673,18 @@ bool Bf2HudBuilder::setActiveObject(std::string parent, std::string name)
     m_field050 = name;
     m_field034 = parent;
     return true;
+}
+
+// PE795CC0..795D75. The selected tile node takes all three values and its
+// answer is returned. Unlike its siblings the miss diagnostic asks the selected
+// object for its name, so a null selection is dereferenced, as shipped.
+bool Bf2HudBuilder::setTileNodeOptions(int tileCount, int tileLength, int horizontal)
+{
+    meme::Bf2TileNode* tile = builderCast<meme::Bf2TileNode>(m_field014);
+    if (tile) return tile->setOptionsForHud(tileCount, tileLength, horizontal);
+    Debug(DebugTypeError, builderSource, 642, "")
+        << "Failed setting tile amount on node: " << m_field014->getName();
+    return false;
 }
 
 // Creates a named button beneath a positioned transform. Requires m_system and a unique node name.

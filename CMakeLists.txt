@@ -272,6 +272,7 @@ set(bf2_client_only_sources
     "${BF2_ROOT}/Menu/BF2HudManagerFrontiers.cpp"
     "${BF2_ROOT}/Menu/ClientConsoleModules.cpp"
     "${BF2_ROOT}/Menu/HudConsoleBindings.cpp"
+    "${BF2_ROOT}/Menu/PrHudVariables.cpp" # [CHOSEN] Project Reality HUD variables
     "${BF2_ROOT}/Menu/ProfileConsoleBindings.cpp"
     "${BF2_ROOT}/Menu/ClientUiFrontiers.cpp"
     "${BF2_ROOT}/Game/Main/BF2ClientFrontiers.cpp"
@@ -310,6 +311,7 @@ set(bf2_client_only_sources
     "${BF2_ROOT}/Menu/BfOccupiedVehicleNode.cpp"
     "${BF2_ROOT}/Menu/Bf2ObjectSelectionNode.cpp"
     "${BF2_ROOT}/Menu/Bf2HoverNode.cpp"
+    "${BF2_ROOT}/Menu/Bf2TileNode.cpp"
     "${BF2_ROOT}/Menu/Bf2ButtonNode.cpp"
     "${BF2_ROOT}/Menu/Bf2NewListBoxNode.cpp"
     "${BF2_ROOT}/Menu/Bf2EditNode.cpp"

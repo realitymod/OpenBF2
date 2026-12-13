@@ -1,0 +1,263 @@
+// [CHOSEN, not recovered] Project Reality's HUD variables and hudItems.add*HudItem commands.
+// PR's HUD content binds nodes to these names; an unknown name is a fatal HUD-builder error.
+#include "PrHudVariables.h"
+#if !DEDICATED
+#include "../Core/ConsoleObjectBase.h"
+#include "../Core/ConsoleObjectMacro.h"
+#include "../Core/ConsoleObjects.h"
+#include "../Game/HudInformationLayer.h"
+#include <deque>
+#include <initializer_list>
+#include <list>
+#include <string>
+
+namespace dice { namespace hfe {
+extern IBase* g_hudInformationLayer;
+namespace hud {
+namespace {
+
+HudInformationLayer& layer()
+{
+    return *static_cast<HudInformationLayer*>(g_hudInformationLayer);
+}
+
+// Deques keep each element's address when they grow; the layer stores those addresses.
+std::deque<bool> s_bools;
+std::deque<int> s_ints;
+std::deque<float> s_floats;
+std::deque<const char*> s_strings;
+std::deque<const wchar_t*> s_wideStrings;
+
+bool isRegistered(const std::string& name)
+{
+    HudInformationLayer& hud = layer();
+    return hud.getBoolByName(name) || hud.getIntByName(name) || hud.getFloatByName(name)
+        || hud.getStringByName(name) || hud.getWideStringByName(name);
+}
+
+void addBool(const std::string& name, bool value = false)
+{
+    if (isRegistered(name)) return;
+    s_bools.push_back(value);
+    layer().registerBool(name, &s_bools.back());
+}
+
+void addInt(const std::string& name, int value = 0)
+{
+    if (isRegistered(name)) return;
+    s_ints.push_back(value);
+    layer().registerInt(name, &s_ints.back());
+}
+
+void addFloat(const std::string& name, float value = 0.0f)
+{
+    if (isRegistered(name)) return;
+    s_floats.push_back(value);
+    layer().registerFloat(name, &s_floats.back());
+}
+
+// HudInformationLayer::updateString releases the old value with operator delete unless it is the
+// layer's own empty sentinel, so an initial empty value is a heap allocation it may release.
+void addString(const std::string& name)
+{
+    if (isRegistered(name)) return;
+    char* empty = static_cast<char*>(::operator new(sizeof(char)));
+    *empty = 0;
+    s_strings.push_back(empty);
+    layer().registerString(name, &s_strings.back());
+}
+
+void addWideString(const std::string& name)
+{
+    if (isRegistered(name)) return;
+    wchar_t* empty = static_cast<wchar_t*>(::operator new(sizeof(wchar_t)));
+    *empty = 0;
+    s_wideStrings.push_back(empty);
+    layer().registerWideString(name, &s_wideStrings.back());
+}
+
+std::list<ConsoleObject*> bindings;
+
+// One std::string argument (passed raw, not converted), no result.
+class AddHudItemBinding final : public ConsoleObjectBaseImpl {
+public:
+    AddHudItemBinding(const char* name, void (*add)(const std::string&))
+        : m_add(add)
+    {
+        m_objectName = consoleDefaultName();
+        m_functionName = name;
+        m_type = 0;
+        m_isDynamic = false;
+        m_access = consoleDefaultAccess();
+        m_category = consoleDefaultCategory();
+        m_minNoArgs = 1;
+        m_maxNoArgs = 1;
+        m_returnType = "void";
+        m_hasReturnValue = false;
+        m_argTypes[0] = "std::string";
+        m_argNeedsConversion[0] = 0;
+        bindings.push_back(this);
+    }
+
+    bool isObjectActive() const override { return g_hudInformationLayer != nullptr; }
+
+    void executeObjectMethod() override
+    {
+        if (m_argCount != 1) return;
+        m_hasReturnValue = false;
+        m_add(*m_args[0]);
+    }
+
+    void setArgFromString(int, const std::string&) override {}
+    std::string getReturnValueAsString() const override { return std::string(); }
+
+private:
+    void (*m_add)(const std::string&);
+};
+
+void addBoolItem(const std::string& name) { addBool(name); }
+void addCharItem(const std::string& name) { addString(name); }
+void addWcharItem(const std::string& name) { addWideString(name); }
+void addIntItem(const std::string& name) { addInt(name); }
+void addFloatItem(const std::string& name) { addFloat(name); }
+
+SetConsoleClassDefaults s_defaults("HudItems", 2, 0);
+AddHudItemBinding s_addBool("addBoolHudItem", addBoolItem);
+AddHudItemBinding s_addChar("addCharHudItem", addCharItem);
+AddHudItemBinding s_addWchar("addWcharHudItem", addWcharItem);
+AddHudItemBinding s_addInt("addIntHudItem", addIntItem);
+AddHudItemBinding s_addFloat("addFloatHudItem", addFloatItem);
+
+std::string number(int value) { return std::to_string(value); }
+
+} // namespace
+
+void registerPrHudVariables()
+{
+    static bool registered = false;
+    if (registered) return;
+    registered = true;
+    mainConsoleObjects->registerConsoleObjects(bindings);
+
+    // Content helpers.
+    addBool("Always", true);
+    addBool("Never");
+
+    // Renderer: thermal sight (TASKS_CLIENT T6.2).
+    addBool("TisActive");
+
+    // Weapons: missile mode, prone-only reload (T3.4), zoom (T4.4), coax and weapon HUD (T4.6).
+    addInt("MissileMode");
+    addBool("ReloadBlocked");
+    addBool("StandBlocked");
+    addInt("WeaponZoom");
+    addBool("fcs_coax_enabled");
+    for (const char* weapon : {"Primary", "Secondary"}) {
+        const std::string prefix(weapon);
+        for (const char* channel : {"R", "G", "B", "A"})
+            addFloat(prefix + "Weapon" + channel, 1.0f);
+        addBool(prefix + "DelayToUseShow");
+        addFloat(prefix + "DelayToUseTime");
+    }
+
+    // Input: crouch toggle (T4.5), hardware mouse (T4.10).
+    addBool("CrouchToggleSetting", true);
+    addBool("CrouchToggleStatus");
+    addBool("HardwareMouseEnabled");
+
+    // Fire-control system and rangefinder (T4.8).
+    addWideString("FcsDistanceString");
+    addBool("HasLaserRangefinder");
+    addBool("HasManualRangefinder");
+    addInt("ManualRangefinderType");
+    addBool("FcsRangefinderActive");
+    addBool("FcsRangefinderReady");
+    addBool("HasRangeFinderRollCompensation");
+    addBool("HasRangeFinderHeightCompensation");
+    addBool("HasRangeFinderParallaxCompensation");
+    addBool("HasRangeFinderVelocityCompensation");
+    addBool("FcsMarkerShow");
+    addInt("fcs_type");
+    addBool("FcsGunReady");
+    addInt("FcsSightXPos");
+    addInt("FcsSightYPos");
+    addInt("fcs_sight_x_pos_max", 400);
+    addInt("fcs_sight_y_pos_max", 300);
+    addInt("fcs_yawBundle");
+    addFloat("fcs_yawTarget");
+    addInt("fcs_pitchBundle");
+    addFloat("fcs_pitchTarget");
+    addFloat("fcs_impact_x");
+    addFloat("fcs_impact_y");
+    addFloat("fcs_impact_z");
+    addInt("fcs_impact_area");
+    addFloat("fcs_hud_roll");
+    addInt("fcs_hud_transform");
+
+    // Bleed and pain (T5.5), ability bar (T5.3), lagometer (T5.4).
+    for (const char* name : {"BleedShow", "BleedTunnelBlink", "BleedGreyoutShow", "BleedPainShow"})
+        addBool(name);
+    for (const char* name : {"BleedTunnelAlpha", "BleedTunnelAlphaMin", "BleedTunnelAlphaMax",
+                             "BleedTunnelBlinkSeconds", "BleedTunnelNoBlinkSeconds",
+                             "BleedPainSecondsHpMin", "BleedPainSecondsHpMax", "BleedPainSecondsMin",
+                             "BleedPainSecondsMax", "BleedPainAlpha", "BleedPainAlphaHpMin",
+                             "BleedPainAlphaHpMax", "BleedPainAlphaMin", "BleedPainAlphaMax",
+                             "BleedGreyoutAlpha", "BleedGreyoutAlphaMin", "BleedGreyoutAlphaMax"})
+        addFloat(name);
+    addBool("AbilityBarFull");
+    addWideString("clientToServerLoss");
+    addWideString("serverToClientLoss");
+    addInt("serverToClientIcon");
+    addInt("clientToServerIcon");
+
+    // Server game events: Mumble (T10.13), supply (T8.19), spawn block (T8.15), black screen
+    // (T5.9), asset squad state (T5.7).
+    addInt("MumbleTotp");
+    addWideString("SupplyAmountString");
+    addBool("CloseToSupply");
+    addInt("SpawnBlock");
+    addBool("SpawnReady");
+    addBool("PrBlackScreen");
+    addBool("PrBlackScreenFast");
+    addBool("isAssetSL");
+    addBool("isAssetLocked");
+
+    // Tutorial (T4.14).
+    addBool("tutorial_enabled");
+    addWideString("tutorial_subtitles");
+    addBool("tutorial_subtitles_enabled");
+    addBool("tutorial_objectives_enabled");
+    addWideString("tutorial_objectives_title");
+    addWideString("tutorial_objectives");
+    addBool("tutorial_image_enabled");
+    addString("tutorial_image");
+    addInt("tutorial_image_size");
+    addInt("tutorial_image_x");
+    addInt("tutorial_image_y");
+    addBool("tutorial_menu_secondary_enabled");
+    for (int i = 0; i < 10; ++i) {
+        addWideString("tutorial_menu_button_main_" + number(i));
+        addWideString("tutorial_menu_button_secondary_" + number(i));
+    }
+
+    // Kit customisation menu (T5.10).
+    for (int team = 1; team <= 2; ++team) {
+        for (int kit = 0; kit <= 6; ++kit) {
+            const std::string slot = "Team" + number(team) + "Kit" + number(kit);
+            addBool(slot + "HasAlt");
+            addBool(slot + "StdSelected");
+            addString(slot + "StdPath");
+            addString(slot + "AltPath");
+            for (int icon = 0; icon <= 5; ++icon) {
+                for (const char* variant : {"Std", "Alt"}) {
+                    const std::string ability = slot + variant + "AbilityIcon" + number(icon);
+                    addBool(ability + "Show");
+                    addString(ability + "Path");
+                }
+            }
+        }
+    }
+}
+
+} } }
+#endif
