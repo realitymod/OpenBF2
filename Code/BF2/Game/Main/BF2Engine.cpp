@@ -2117,7 +2117,9 @@ bool BF2Engine::filterGameInput(io::GameInput& input)
             hudManager->setMode(0, true);
             g_system->setSimulationRate(100);
             if (!menuLogic)
-                eventManager->postEvent(static_cast<EventCategory>(10), 11, 0, 2.0f);   // ActivateMainMenu in 2 s
+                // [CHOSEN, not recovered] Retail activates the menu after 2 s; PR's bindiff
+                // MenuLoadDelay (PRBF2.exe 0x40482E) opens it at once.
+                eventManager->postEvent(static_cast<EventCategory>(10), 11, 0, 0.0f);   // ActivateMainMenu
             return false;
         }
 #else

@@ -357,13 +357,16 @@ void MainMenuLogic::onResize(unsigned int width, unsigned int height)
 }
 
 // Closes the menu when a game is active, loading is not being aborted, and the menu has been open
-// for more than three seconds. Does nothing while capturing a key binding.
+// for more than 0.25 seconds (see below). Does nothing while capturing a key binding.
 void MainMenuLogic::onEscape()
 {
     time_t now;
     time(&now);
     const double elapsed = difftime(now, m_activatedAt);
-    if (game && !game->getAbortLoadLevel() && elapsed > 3.0)
+    // [CHOSEN, not recovered] Retail requires the menu to be open for more than 3 s; PR's bindiff
+    // MenuLoadDelay (the double at PRBF2.exe 0x8A2890) lowers it to 0.25. time() has one-second
+    // resolution, so this means the clock has ticked at least once since opening.
+    if (game && !game->getAbortLoadLevel() && elapsed > 0.25)
     {
         IBase* controls = classManager->getSingleton(std::string("ControlSettings"));
         if (!static_cast<IControlSettings*>(controls)->isMappingInput())      // +0x88
