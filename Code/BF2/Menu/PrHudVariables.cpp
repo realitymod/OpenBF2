@@ -307,6 +307,42 @@ void showBlackScreen(int mode)
         *fast = mode == 2;
 }
 
+namespace {
+int packetLossLevel(float loss)
+{
+    if (loss > 0.08f) return 3;
+    if (loss > 0.05f) return 2;
+    if (loss > 0.02f) return 1;
+    return 0;
+}
+
+void setPacketLoss(const char* textName, const char* levelName, const std::wstring& text, int level)
+{
+    if (const wchar_t** const value = layer().getWideStringByName(textName))
+        layer().updateWideString(value, text.c_str());
+    if (int* const value = layer().getIntByName(levelName))
+        *value = level;
+}
+}
+
+void showPacketLoss(float up, float down)
+{
+    if (!g_hudInformationLayer)
+        return;
+    setPacketLoss("clientToServerLoss", "clientToServerIcon",
+                  std::to_wstring(static_cast<int>(up * 100.0f)) + L"% up", packetLossLevel(up));
+    setPacketLoss("serverToClientLoss", "serverToClientIcon",
+                  std::to_wstring(static_cast<int>(down * 100.0f)) + L"% down", packetLossLevel(down));
+}
+
+void clearPacketLoss()
+{
+    if (!g_hudInformationLayer)
+        return;
+    setPacketLoss("clientToServerLoss", "clientToServerIcon", std::wstring(), 0);
+    setPacketLoss("serverToClientLoss", "serverToClientIcon", std::wstring(), 0);
+}
+
 void updateTimedHudVariables()
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();

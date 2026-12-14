@@ -58,6 +58,7 @@
 #include "../Objects/Game/Soldier.h"        // [CHOSEN, not recovered] applyProneOnlyReload
 #include "../../Menu/PrHudVariables.h"      // [CHOSEN, not recovered] showHudVariableFor
 #include "../Objects/Game/SupplyObject.h"   // [CHOSEN, not recovered] updateSupplyHud
+#include "../../IO/Network/ProtocolLayer/NetServer.h"   // [CHOSEN, not recovered] updateLagometer
 
 #include <list>
 #include <string>
@@ -277,6 +278,34 @@ void updateSupplyHud()
         return;
     shownAmount = amount;
     hud::showSupplyAmount(amount);
+}
+
+// [CHOSEN, not recovered] Project Reality's lagometer, every 64 ticks: packet loss each way over
+// the connection's statistics window, as a share of the packets actually sent and received.
+// Empty when not joined to a remote server.
+void updateLagometer()
+{
+    static unsigned int lastTick = 0;
+    const unsigned int intervalTicks = 64;
+    const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
+    if (tick - lastTick < intervalTicks)
+        return;
+    lastTick = tick;
+
+    IGameClient* const client = game
+        ? static_cast<IGameClient*>(static_cast<IBase*>(game->queryInterface(IID_IGameClient)))
+        : 0;
+    io::ConnectionStatus status;
+    if (!client || !client->getConnectionStatus(status))
+    {
+        hud::clearPacketLoss();
+        return;
+    }
+    const float sent = status.packetsSentPerSecond;
+    const float received = status.packetsReceivedPerSecond + status.packetsLostReceivePerSecond;
+    const float up = sent > 0.0f ? status.packetsLostSendPerSecond / sent : 0.0f;
+    const float down = received > 0.0f ? status.packetsLostReceivePerSecond / received : 0.0f;
+    hud::showPacketLoss(up, down);
 }
 
 bool s_menuMusicHold        = true;    // byte_96E340: activateMenu skips the menu-music start once
@@ -2221,6 +2250,7 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
 #if !DEDICATED
     hud::updateTimedHudVariables();                                             // [CHOSEN, not recovered]
     updateSupplyHud();                                                          // [CHOSEN, not recovered]
+    updateLagometer();                                                          // [CHOSEN, not recovered]
 #endif
     if (renderTicks >= 1)
     {
