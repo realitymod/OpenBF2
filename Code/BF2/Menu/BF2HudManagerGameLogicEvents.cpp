@@ -224,10 +224,9 @@ void BF2HudManager::handleGameLogicEvent(unsigned int id, EventNode*, void* data
     }
     // [CHOSEN, not recovered] PRBF2.exe replaces the whole Replenish case (0x755055) because PR's
     // server scripts send their own encodings on event 10 (black screen 0x103, sounds 0x104/0x105,
-    // ...), on which retail's switch would assert. hud::handlePrGameEvent decodes them.
+    // ...), on which retail's switch would assert. None is decoded yet; they are ignored.
     // [RETIRE-WHEN: pr-event10] once T8.5 gives each of them its own event id.
     case 10:
-        handlePrGameEvent(eventValue<unsigned int>(data));
         return;
     case GLPrSpawnBlock:                                          // [CHOSEN, not recovered]
         showSpawnBlock(eventValue<int>(data));

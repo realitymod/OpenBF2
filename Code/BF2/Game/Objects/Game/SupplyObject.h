@@ -64,14 +64,20 @@ public:
     void  setSharedStorage(float value) { m_sharedStorage = value; }
 
     // [CHOSEN, not recovered] Every initialised crate that is not destroyed or parked in the object
-    // cache, for Project Reality's supply report (reportPlayerSupplies).
+    // cache, for findSupplyInReach.
     static const std::set<SupplyObject*>& getLiveSupplyObjects();
+
+    // [CHOSEN, not recovered] Project Reality's supply HUD zone: the nearest live crate with a
+    // networkable closer than sqrt(3) m to the point 1.3 m ahead of soldier, at the soldier's
+    // height, or null. Only networked crates carry their shared storage to clients.
+    static SupplyObject* findSupplyInReach(IObject* soldier);
 
 private:
     // The networkable snapshots the landed byte directly in both ports. Use member access because
     // Bundle's native STL/layout differs from the retail ELF (+0x150) and PE (+0x168).
     friend class ::dice::hfe::SimpleObjectNetworkable;
-    // Client construction leaves storage quantities uninitialized until reset or replication.
+    // Client construction leaves heal and ammo storage uninitialized until reset; shared storage
+    // starts at 0 until replicated ([CHOSEN, not recovered]).
     /* 0x13C */ const SupplyObjectTemplate* m_template;  // shadows Object's +0x14 pointer, the
                                                          // ControlPoint precedent (same value by
                                                          // construction; initNetworkableComp's

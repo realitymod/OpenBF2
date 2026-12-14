@@ -381,11 +381,6 @@ public:
     // reason last recorded, and always for the first call.
     bool          markSpawnBlockReasonSent();
 
-    // [CHOSEN, not recovered] Project Reality's supply report: records the supply amount last sent
-    // to the client, 0 for no crate in reach. Returns true when amount differs from the last one
-    // recorded, and always for the first call.
-    bool          markSupplyReportSent(int amount);
-
 private:
     // Non-vtable Player helpers, all attested by their ELF manglings and direct callers. Keeping
     // these private avoids inventing a wider gameplay API for implementation details.
@@ -628,7 +623,6 @@ protected:
     bool m_ignoresCombatArea;                        // [CHOSEN, not recovered] ctor false
     int  m_spawnBlocks[SpawnBlockCategoryCount];     // [CHOSEN, not recovered] ctor 0
     int  m_sentSpawnBlockReason;                     // [CHOSEN, not recovered] ctor -1, none sent
-    int  m_sentSupplyReport;                         // [CHOSEN, not recovered] ctor -1, none sent
 };
 
 
