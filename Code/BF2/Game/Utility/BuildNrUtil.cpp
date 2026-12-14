@@ -34,11 +34,12 @@ const char* getBuildNrString()
 
 // Protocol compatibility version; changing it causes stock peers to reject the
 // connection. [UNRESOLVED] Treat the complete value as opaque.
-// [CHOSEN, not recovered] Retail is 0x150C5100; PR's client and server use 0x150C5101
-// (prbf2_l64ded BuildNrUtil::getNetVersionNumber), so PR clients can join and stock ones cannot.
+// [CHOSEN, not recovered] Retail is 0x150C5100 and PR's client and server use 0x150C5101
+// (prbf2_l64ded BuildNrUtil::getNetVersionNumber). OpenBF2's server and client speak their own
+// protocol, so they use 0x150C5102 and refuse both retail and PR peers.
 int getNetVersionNumber()
 {
-    return 0x150C5101;
+    return 0x150C5102;
 }
 
 } // namespace BuildNrUtil
