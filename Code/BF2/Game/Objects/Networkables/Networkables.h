@@ -366,6 +366,9 @@ class SimpleObjectNetworkable : public io::NetworkableBase, public io::Networkab
         /* +0xB0 */ int   supplyB0;                 // SupplyObject +0x150 - bit 15, one wire bit
         /* +0xB4 */ int   pcoB4;                    // ipco vslot +0x14C / +0x150 - bit 16, range 0..15
         /* +0xB8 */ int   isDucking;                // ipco getIsDucking / setIsDucking - bit 18
+        // [CHOSEN, not recovered] Project Reality's supply HUD: a SupplyObject's shared storage as
+        // a whole number clamped to 0..65535 - bit 19, sixteen wire bits. -1 until snapshotted.
+        /* +0xBC */ int   supplyStorage;
     };
 
     /* +0x50 */ int     m_refCount;

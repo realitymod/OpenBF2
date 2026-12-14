@@ -264,7 +264,6 @@ Player::Player(int index, world::CPersistentExplosionEffectManager* explosionEff
     , m_ignoresCombatArea(false)
     , m_spawnBlocks()
     , m_sentSpawnBlockReason(-1)
-    , m_sentSupplyReport(-1)
 {
     // Retail installs PlayerNetworkable's vtable on the networkable subobject here; this model
     // uses Player's overrides. Initialize the weapon arrays and input state separately.
@@ -1609,14 +1608,6 @@ bool Player::markSpawnBlockReasonSent()
     if (reason == m_sentSpawnBlockReason)
         return false;
     m_sentSpawnBlockReason = reason;
-    return true;
-}
-
-bool Player::markSupplyReportSent(int amount)
-{
-    if (amount == m_sentSupplyReport)
-        return false;
-    m_sentSupplyReport = amount;
     return true;
 }
 

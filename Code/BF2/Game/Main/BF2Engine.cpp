@@ -57,6 +57,7 @@
 #include "../Objects/ICameraObject.h"       // mainLoop's held camera: getCamera / setInterpolatedMode
 #include "../Objects/Game/Soldier.h"        // [CHOSEN, not recovered] applyProneOnlyReload
 #include "../../Menu/PrHudVariables.h"      // [CHOSEN, not recovered] showHudVariableFor
+#include "../Objects/Game/SupplyObject.h"   // [CHOSEN, not recovered] updateSupplyHud
 
 #include <list>
 #include <string>
@@ -249,6 +250,35 @@ void musicTraceSite(const char* site)
     if (armed < 0) armed = std::getenv("BF2_TRACE_MUSIC") ? 1 : 0;
     if (armed) { std::fprintf(stderr, "[MUSIC] event 0 from %s\n", site); std::fflush(stderr); }
 }
+// [CHOSEN, not recovered] Project Reality's supply HUD, every sixth tick: the replicated shared
+// storage of the crate in reach of the local soldier on foot, 0 for none.
+void updateSupplyHud()
+{
+    static unsigned int lastTick = 0;
+    static int shownAmount = -1;
+    const unsigned int intervalTicks = 6;
+    const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
+    if (tick - lastTick < intervalTicks)
+        return;
+    lastTick = tick;
+
+    int amount = 0;
+    world::IPlayer* const local = world::playerManager->getLocalHumanPlayer();
+    world::IObject* const soldier = local ? local->getDefaultVehicle() : 0;
+    if (soldier && local->getVehicle() == soldier)
+    {
+        if (world::SupplyObject* const supply = world::SupplyObject::findSupplyInReach(soldier))
+        {
+            const float storage = supply->getSharedStorage();
+            amount = storage > 0.0f ? static_cast<int>(storage) : 0;
+        }
+    }
+    if (amount == shownAmount)
+        return;
+    shownAmount = amount;
+    hud::showSupplyAmount(amount);
+}
+
 bool s_menuMusicHold        = true;    // byte_96E340: activateMenu skips the menu-music start once
 bool s_cursorShown          = true;    // byte_96E3A3: mainLoop hides the cursor once, when a movie starts
 bool s_activateMenuOnFrame1 = true;    // byte_96E3A4: mainLoop's first-frame login + activateMenu
@@ -2190,6 +2220,7 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
     manager->update(renderTicks, renderDt);                                     // vslot +0x1C
 #if !DEDICATED
     hud::updateTimedHudVariables();                                             // [CHOSEN, not recovered]
+    updateSupplyHud();                                                          // [CHOSEN, not recovered]
 #endif
     if (renderTicks >= 1)
     {

@@ -82,6 +82,17 @@ inline void applyTransform(world::IObject* object, const Quat& rotation, const V
         object->setAbsoluteTransformation(m);        // slot 35 vtable +0x8C
 }
 
+// [CHOSEN, not recovered] The supply amount as sent: whole units, clamped to sixteen bits. Shared
+// storage has no floor and can go negative; the HUD shows that as empty.
+inline int wireSupplyStorage(float storage)
+{
+    if (storage <= 0.0f)
+        return 0;
+    if (storage >= 65535.0f)
+        return 65535;
+    return static_cast<int>(storage);
+}
+
 } // namespace
 
 io::RegistredNetworkStats SimpleObjectNetworkable::m_stats("SimpleObjectNetworkable",
@@ -216,9 +227,10 @@ void SimpleObjectNetworkable::reset()
     }
 
     rec0.replicationState = 0;                       // unconditional, the function's last store
+    rec0.supplyStorage = -1;                         // [CHOSEN, not recovered] the first snapshot sends
 }
 
-// Snapshots object state and marks changes across 19 channels.
+// Snapshots object state and marks changes across 20 channels (bit 19 is Project Reality's).
 // Quaternion bytes compare exactly; vectors use component epsilon tests. Two local-speed vectors share bit 14.
 void SimpleObjectNetworkable::updateStateMask(unsigned int* stateMask)
 {
@@ -325,6 +337,16 @@ void SimpleObjectNetworkable::updateStateMask(unsigned int* stateMask)
     if (next.replicationState != prev.replicationState)
         *stateMask |= 0x400u;
 
+    // bit 19: [CHOSEN, not recovered] Project Reality's supply amount, read by the client's supply HUD
+    if (world::object_detail::LayoutAccess::objectTemplate(m_object)->getClassID()
+            == world::CID_SupplyObjectTemplate)
+    {
+        next.supplyStorage = wireSupplyStorage(
+            static_cast<world::SupplyObject*>(m_object)->getSharedStorage());
+        if (next.supplyStorage != prev.supplyStorage)
+            *stateMask |= 0x80000u;
+    }
+
     // the PCO specials
     world::IPlayerControlObject* pco = 0;
     for (world::IObject* o = m_object; o; o = o->getParent())
@@ -425,9 +447,13 @@ bool SimpleObjectNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineDa
     do { if (trace) std::fprintf(stderr, "[TRACE %u]   %-10s -> +%u\n", m_networkableId, tag, \
                                  stream.getBitPosition() - m_updateStartBitPos); } while (0)
 
+    // [CHOSEN, not recovered] Bit 19 is meaningful for a SupplyObject only; retail writes 19 bits.
+    if (world::object_detail::LayoutAccess::objectTemplate(m_object)->getClassID()
+            != world::CID_SupplyObjectTemplate)
+        stateMask &= ~0x80000u;
     unsigned int mask = stateMask;
-    stream.writeBits(&mask, 19);
-    BF2_SONW_TRACE("mask19");
+    stream.writeBits(&mask, 20);
+    BF2_SONW_TRACE("mask20");
 
     const UPDATE& rec = m_records[m_next];
     world::IPhysicsNode* const comp = physicsNodeOf(m_object);
@@ -629,6 +655,13 @@ bool SimpleObjectNetworkable::getNetUpdate(io::BitStream& stream, io::BaseLineDa
     }
 
     BF2_SONW_TRACE("pcoBlk");
+
+    if (stateMask & 0x80000)                         // [CHOSEN, not recovered]
+    {
+        unsigned int storage = static_cast<unsigned int>(rec.supplyStorage);
+        stream.writeBits(&storage, 16);
+    }
+    BF2_SONW_TRACE("supply80000");
 #undef BF2_SONW_TRACE
 
     if (stream.hasError())
@@ -651,13 +684,13 @@ void SimpleObjectNetworkable::setNetUpdate(io::BitStream& stream, float updateTi
 
     const bool roomForNextUpdate = makeRoomForNextUpdate(ghostActive);
     if (m_prev != m_next)
-        m_records[m_next] = m_records[m_prev];                                   // all 188 bytes
+        m_records[m_next] = m_records[m_prev];                                   // the whole record
     m_records[m_next].time = updateTime;
     if (io::networkManager->getByte5C())
         m_records[m_next].exactTime = static_cast<float>(g_system->getExactTime()); // the timing probe
 
     unsigned int mask = 0;
-    stream.readBits(&mask, 19);
+    stream.readBits(&mask, 20);                      // [CHOSEN, not recovered] retail reads 19
 
     UPDATE& rec = m_records[m_next];
 
@@ -814,6 +847,13 @@ void SimpleObjectNetworkable::setNetUpdate(io::BitStream& stream, float updateTi
         }
     }
 
+    if (mask & 0x80000)                              // [CHOSEN, not recovered]
+    {
+        unsigned int storage = 0;
+        stream.readBits(&storage, 16);
+        rec.supplyStorage = static_cast<int>(storage);
+    }
+
     if (stream.hasError())
     {
         // attested AND fatal - type 6 aborts; the clears are the ELF's dead tail.
@@ -904,6 +944,13 @@ void SimpleObjectNetworkable::setNetUpdate(io::BitStream& stream, float updateTi
                == world::CID_SupplyObjectTemplate)
     {
         static_cast<world::SupplyObject*>(m_object)->setSuppliesLanded(rec.supplyB0 != 0);
+    }
+    if ((mask & 0x80000)                             // [CHOSEN, not recovered]
+        && world::object_detail::LayoutAccess::objectTemplate(m_object)->getClassID()
+               == world::CID_SupplyObjectTemplate)
+    {
+        static_cast<world::SupplyObject*>(m_object)->setSharedStorage(
+            static_cast<float>(rec.supplyStorage));
     }
 }
 
@@ -1137,9 +1184,10 @@ unsigned int SimpleObjectNetworkable::getMinimumBitSize() const
 // 0x5849B - bits 0, 1, 3, 4, 7, 10, 15, 16, 18: the transform, the secondary
 // physics vector, hit points, the wake byte, the replication byte and the supply/PCO scalars; the
 // primary vectors and the weapon indices are NOT in the ghost mask.
+// [CHOSEN, not recovered] Plus bit 19, Project Reality's supply amount, so a new ghost gets it.
 unsigned int SimpleObjectNetworkable::getGhostStateMask() const
 {
-    return 0x5849Bu;
+    return 0xD849Bu;
 }
 
 } // namespace hfe

@@ -1,6 +1,7 @@
-// [CHOSEN, not recovered] Project Reality's HUD event decoders (PrHudVariables.cpp) against a real
+// [CHOSEN, not recovered] Project Reality's HUD setters (PrHudVariables.cpp) against a real
 // HudInformationLayer. /FORCE covers the console commands the decoders never call.
 #include <cstdio>
+#include <new>
 #include <string>
 #include "../BF2/Core/EventManager.h"
 #include "../BF2/Game/HudInformationLayer.h"
@@ -44,6 +45,23 @@ int main()
     check(*block == 0 && !*ready, "no spawn point selected clears SpawnReady, not SpawnBlock");
     hud::showSpawnBlock(0);
     check(*block == 0 && *ready, "reason 0 clears the block");
+
+    bool closeToSupply = false;
+    // updateWideString frees the old value with operator delete, as PrHudVariables allocates it.
+    wchar_t* const emptyText = static_cast<wchar_t*>(::operator new(sizeof(wchar_t)));
+    *emptyText = 0;
+    const wchar_t* supplyText = emptyText;
+    layer.registerBool("CloseToSupply", &closeToSupply);
+    layer.registerWideString("SupplyAmountString", &supplyText);
+    bool* const close = layer.getBoolByName("CloseToSupply");
+    const wchar_t** const text = layer.getWideStringByName("SupplyAmountString");
+    check(close && text, "supply variables registered");
+    if (!close || !text)
+        return 1;
+    hud::showSupplyAmount(205);
+    check(*close && std::wstring(*text) == L"205", "an amount shows");
+    hud::showSupplyAmount(0);
+    check(!*close && std::wstring(*text) == L"205", "no crate clears CloseToSupply, keeps the text");
 
     g_hudInformationLayer = nullptr;
     std::printf("%u checks, %u failures\n", checks, failures);

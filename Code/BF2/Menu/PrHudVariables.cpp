@@ -274,19 +274,15 @@ void showHudVariableFor(const std::string& name, float seconds)
         + std::chrono::milliseconds(static_cast<long long>(seconds * 1000.0f));
 }
 
-void handlePrGameEvent(unsigned int value)
+void showSupplyAmount(int amount)
 {
     if (!g_hudInformationLayer)
         return;
-    const unsigned int supplyReportEvent = 0x10;
-    if ((value & 0xFFFF) == supplyReportEvent) {
-        const int amount = static_cast<int>(value >> 16);
-        if (bool* const close = layer().getBoolByName("CloseToSupply"))
-            *close = amount != 0;
-        const wchar_t** const text = layer().getWideStringByName("SupplyAmountString");
-        if (amount != 0 && text)
-            layer().updateWideString(text, std::to_wstring(amount).c_str());
-    }
+    if (bool* const close = layer().getBoolByName("CloseToSupply"))
+        *close = amount != 0;
+    const wchar_t** const text = layer().getWideStringByName("SupplyAmountString");
+    if (amount != 0 && text)
+        layer().updateWideString(text, std::to_wstring(amount).c_str());
 }
 
 void showSpawnBlock(int reason)

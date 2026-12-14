@@ -39,6 +39,40 @@ const std::set<SupplyObject*>& SupplyObject::getLiveSupplyObjects()
     return s_liveSupplyObjects;
 }
 
+SupplyObject* SupplyObject::findSupplyInReach(IObject* soldier)
+{
+    const float reachAhead = 1.3f;
+    const float maxDistanceSquared = 3.0f;
+
+    const Mat4& transform = soldier->getAbsoluteTransformation();
+    const float forwardLength = std::sqrt(transform.m[8] * transform.m[8]
+                                          + transform.m[10] * transform.m[10]);
+    const float ahead = forwardLength > 0.0f ? reachAhead / forwardLength : 0.0f;
+    const Vec3& position = soldier->getAbsolutePosition();
+    const float reachX = position.x + transform.m[8] * ahead;
+    const float reachZ = position.z + transform.m[10] * ahead;
+
+    float nearestDistanceSquared = maxDistanceSquared;
+    SupplyObject* nearest = 0;
+    for (std::set<SupplyObject*>::const_iterator it = s_liveSupplyObjects.begin();
+         it != s_liveSupplyObjects.end(); ++it)
+    {
+        if (!(*it)->getNetworkable())
+            continue;
+        const Vec3& crate = (*it)->getAbsolutePosition();
+        const float dx = crate.x - reachX;
+        const float dy = crate.y - position.y;
+        const float dz = crate.z - reachZ;
+        const float distanceSquared = dx * dx + dy * dy + dz * dz;
+        if (distanceSquared < nearestDistanceSquared)
+        {
+            nearestDistanceSquared = distanceSquared;
+            nearest = *it;
+        }
+    }
+    return nearest;
+}
+
 // Initializes team and landing state. Only servers seed supply gauges and enable update ticks.
 SupplyObject::SupplyObject(const SupplyObjectTemplate* objectTemplate)
     : Bundle(objectTemplate)
@@ -53,6 +87,11 @@ SupplyObject::SupplyObject(const SupplyObjectTemplate* objectTemplate)
         m_ammoStorage   = m_template->ammoStorageSize;    // +0x148 <- template +0x19C
         m_sharedStorage = m_template->sharedStorageSize;  // +0x14C <- template +0x1A0
         Object::updateFlags(0x800, 0);
+    }
+    else
+    {
+        // [CHOSEN, not recovered] Empty until the networkable replicates it, for the supply HUD.
+        m_sharedStorage = 0.0f;
     }
 }
 

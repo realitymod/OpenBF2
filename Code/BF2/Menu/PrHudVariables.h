@@ -21,11 +21,9 @@ void showHudVariableFor(const std::string& name, float seconds);
 // Clears the variables whose showHudVariableFor deadline has passed. Called once per input pump.
 void updateTimedHudVariables();
 
-// Applies a PR game-logic event 10 value from the server. The low 16 bits select the event:
-// 0x10 is the supply amount of the crate in reach in the high 16 bits, shown through CloseToSupply
-// and SupplyAmountString (amount 0, no crate, clears CloseToSupply and keeps the text). Other
-// values are ignored.
-void handlePrGameEvent(unsigned int value);
+// Shows the supply amount of the crate in reach through CloseToSupply and SupplyAmountString;
+// amount 0, no crate, clears CloseToSupply and keeps the text.
+void showSupplyAmount(int amount);
 
 // Shows the spawn block reason from GLPrSpawnBlock through SpawnBlock and SpawnReady: reason 0x10,
 // no spawn point selected, clears SpawnReady instead; 0 clears the block.
