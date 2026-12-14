@@ -278,9 +278,7 @@ void handlePrGameEvent(unsigned int value)
 {
     if (!g_hudInformationLayer)
         return;
-    const unsigned int spawnBlockEvent = 0x102;
     const unsigned int supplyReportEvent = 0x10;
-    const int noSpawnPointSelected = 0x10;
     if ((value & 0xFFFF) == supplyReportEvent) {
         const int amount = static_cast<int>(value >> 16);
         if (bool* const close = layer().getBoolByName("CloseToSupply"))
@@ -288,16 +286,19 @@ void handlePrGameEvent(unsigned int value)
         const wchar_t** const text = layer().getWideStringByName("SupplyAmountString");
         if (amount != 0 && text)
             layer().updateWideString(text, std::to_wstring(amount).c_str());
+    }
+}
+
+void showSpawnBlock(int reason)
+{
+    if (!g_hudInformationLayer)
         return;
-    }
-    if ((value & 0xFFFF) == spawnBlockEvent) {
-        const int reason = static_cast<int>(value >> 16);
-        const bool spawnPointSelected = reason != noSpawnPointSelected;
-        if (int* const block = layer().getIntByName("SpawnBlock"))
-            *block = spawnPointSelected ? reason : 0;
-        if (bool* const ready = layer().getBoolByName("SpawnReady"))
-            *ready = spawnPointSelected;
-    }
+    const int noSpawnPointSelected = 0x10;
+    const bool spawnPointSelected = reason != noSpawnPointSelected;
+    if (int* const block = layer().getIntByName("SpawnBlock"))
+        *block = spawnPointSelected ? reason : 0;
+    if (bool* const ready = layer().getBoolByName("SpawnReady"))
+        *ready = spawnPointSelected;
 }
 
 void updateTimedHudVariables()
