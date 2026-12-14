@@ -3734,10 +3734,12 @@ void Soldier::updateCameraTransformation()
 
 ProneOnlyReloadResult applyProneOnlyReload(IPlayer* player, io::PlayerInput& input)
 {
+    // An input counts once it is past the action deadzone, analogue values included.
     float* const in = input.inputs;
-    const bool reload = in[io::PIReload] == 1.0f;
-    const bool poseChange = in[io::PILie] == 1.0f || in[io::PICrouch] == 1.0f
-                         || in[io::PIAction] == 1.0f;
+    const bool reload = deadzoneAction(in[io::PIReload]) != 0.0f;
+    const bool poseChange = deadzoneAction(in[io::PILie]) != 0.0f
+                         || deadzoneAction(in[io::PICrouch]) != 0.0f
+                         || deadzoneAction(in[io::PIAction]) != 0.0f;
     if (!reload && !poseChange)
         return ProneOnlyReloadAllowed;
 
