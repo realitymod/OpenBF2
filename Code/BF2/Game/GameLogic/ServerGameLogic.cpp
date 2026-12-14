@@ -49,6 +49,7 @@
 #include "../Objects/Game/ObjectSpawner.h"        // uFirstPreGame's ObjectSpawner::reset()
 #include "../Objects/Game/SupplyDepot.h"          // uFirstPreGame's direct depot reset
 #include "../Objects/Game/SupplyObject.h"         // [CHOSEN, not recovered] reportPlayerSupplies
+#include "../PrGameLogicEvents.h"                 // [CHOSEN, not recovered] setPlayerSpawnBlock
 #include "../GameServer/ServerVoteManager.h"      // updateKickPlayers - update's tail
 #include "../GameServer/ServerSettings.h"         // uEndGame / uFirstEndGame: roundsPerMap, endDelay, endOfRoundDelay
 #include "../MapList.h"                           // loadNextLevel / calcNextMapIndex - mapList
@@ -693,17 +694,17 @@ void ServerGameLogic::uPlayingTicketSystem(float deltaTime)
 }
 
 
-// Revalidates dead players' spawn-group choices every tick and clears stale choices.
 void setPlayerSpawnBlock(Player* player, int category, int reason)
 {
     player->setSpawnBlock(category, reason);
     if (!player->markSpawnBlockReasonSent())
         return;
-    const int spawnBlockEvent = 0x102;
-    int payload = (player->getSpawnBlockReason() << 16) | spawnBlockEvent;
+    int payload = player->getSpawnBlockReason();
     game->sendGameEventIfConnected(static_cast<unsigned int>(player->getId()),
-        new PostRemoteEvent(ECGameLogic, 10, player->getId(), &payload, 4, 0.0f));
+        new PostRemoteEvent(ECGameLogic, GLPrSpawnBlock, player->getId(), &payload, 4, 0.0f));
 }
+
+// Revalidates dead players' spawn-group choices every tick and clears stale choices.
 
 // Runs due spawns every third call, after two initial skips. The cadence is a
 // function-local static shared by every ServerGameLogic instance.

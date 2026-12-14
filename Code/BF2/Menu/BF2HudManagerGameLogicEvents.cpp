@@ -9,6 +9,7 @@
 #include "../Core/Ids.h"
 #include "../Core/StringUtil.h"
 #include "../Game/HudInformationLayer.h"
+#include "../Game/PrGameLogicEvents.h"
 #include "../Game/IGame.h"
 #include "../Game/IGameLogic.h"
 #include "../Game/Main/BF2ClientSeams.h"
@@ -227,6 +228,9 @@ void BF2HudManager::handleGameLogicEvent(unsigned int id, EventNode*, void* data
     // [RETIRE-WHEN: pr-event10] once T8.5 gives each of them its own event id.
     case 10:
         handlePrGameEvent(eventValue<unsigned int>(data));
+        return;
+    case GLPrSpawnBlock:                                          // [CHOSEN, not recovered]
+        showSpawnBlock(eventValue<int>(data));
         return;
     case 9: case 11: case 12: {
         IPlayer* local = playerManager->getLocalHumanPlayer();

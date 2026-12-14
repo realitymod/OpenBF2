@@ -1315,9 +1315,7 @@ PyObject* pmgr_p_get(PyObject*, PyObject* args)
     if (key == "team")        return PyInt_FromLong(player->getTeam());
     if (key == "suicide")     return PyInt_FromLong(player->getSuicide() != 0);
     if (key == "ping")        return PyInt_FromLong(player->getPing());
-    if (key == "tts")         return PyFloat_FromDouble(static_cast<Player*>(player)->isSpawnBlocked()   // [CHOSEN, not recovered]
-                                                    ? static_cast<Player*>(player)->getPausedTimeToSpawn()
-                                                    : player->getTimeToSpawn());
+    if (key == "tts")         return PyFloat_FromDouble(player->getTimeToSpawn());
     if (key == "sqid")        return PyInt_FromLong(player->getSquadId());
     if (key == "isql")        return PyInt_FromLong(player->getIsSquadLeader() != 0);
     if (key == "commander")   return PyInt_FromLong(player->getIsCommander() != 0);
@@ -1426,13 +1424,6 @@ PyObject* pmgr_p_set(PyObject*, PyObject* args)
     {
         double seconds = 0.0;
         if (py_arg<double>(args, 2, seconds)) return 0;
-        // [CHOSEN, not recovered] A spawn-blocked player's timer is paused; the new time waits.
-        if (static_cast<Player*>(player)->isSpawnBlocked())
-        {
-            static_cast<Player*>(player)->setPausedTimeToSpawn(static_cast<float>(seconds));
-            Py_INCREF(Py_None);
-            return Py_None;
-        }
         const int ticks = static_cast<int>(30.0 * seconds);
         player->setSpawnAtTick(static_cast<unsigned int>(WorldPref::getTickCount() + ticks));
     }
@@ -1547,7 +1538,8 @@ PyObject* pmgr_p_setIgnoreCombatArea(PyObject*, PyObject* args)
 
 // [CHOSEN, not recovered] Project Reality's spawn blocking; not a retail host method.
 // host.pmgr_p_setSpawnBlock(playerId, category, reason): category 0 is the kit, 1 the spawn point;
-// a nonzero reason blocks a dead human player's spawn and pauses the timer, 0 clears the category.
+// a nonzero reason blocks a dead human player's spawn while the timer keeps counting, 0 clears the
+// category.
 // The client is told the shown reason (kit first) when it changes. Raises RuntimeError for an
 // unknown player or category.
 PyObject* pmgr_p_setSpawnBlock(PyObject*, PyObject* args)

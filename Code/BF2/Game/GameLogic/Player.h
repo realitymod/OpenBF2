@@ -366,20 +366,17 @@ public:
 
     // [CHOSEN, not recovered] Project Reality's spawn blocking, for host.pmgr_p_setSpawnBlock. A
     // dead human player holds at most one script-defined reason per category. While any reason is
-    // held the spawn timer is paused: uPlayingSpawning skips the player, the remaining time is kept
-    // aside, and the replicated spawn tick is pushed far ahead.
+    // held uPlayingSpawning skips the player; the spawn timer keeps counting, so the client still
+    // shows the time left, and the player spawns once the last reason is cleared.
     enum SpawnBlockCategory { SpawnBlockKit, SpawnBlockSpawnPoint, SpawnBlockCategoryCount };
     // Sets category's reason, or clears it for reason 0. A reason is not set on an AI or living
-    // player. Clearing the last reason resumes the timer from the time kept aside.
+    // player.
     void          setSpawnBlock(int category, int reason);
-    // Drops every reason without resuming the timer; for a player who spawned anyway.
+    // Drops every reason; for a player who spawned anyway.
     void          clearSpawnBlocks();
     bool          isSpawnBlocked() const;
     // The reason the client shows: the kit reason before the spawn point reason, 0 for none.
     int           getSpawnBlockReason() const;
-    // The time to spawn kept aside while blocked.
-    float         getPausedTimeToSpawn() const;
-    void          setPausedTimeToSpawn(float seconds);
     // Records the shown reason as sent to the client. Returns true when it differs from the
     // reason last recorded, and always for the first call.
     bool          markSpawnBlockReasonSent();
@@ -630,7 +627,6 @@ protected:
     /* +0x338 */ io::PlayerInput m_playerInput;      // 0x338..0x44B - the whole tail of the object
     bool m_ignoresCombatArea;                        // [CHOSEN, not recovered] ctor false
     int  m_spawnBlocks[SpawnBlockCategoryCount];     // [CHOSEN, not recovered] ctor 0
-    int  m_pausedSpawnTicks;                         // [CHOSEN, not recovered] ctor 0
     int  m_sentSpawnBlockReason;                     // [CHOSEN, not recovered] ctor -1, none sent
     int  m_sentSupplyReport;                         // [CHOSEN, not recovered] ctor -1, none sent
 };
