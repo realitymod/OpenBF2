@@ -59,6 +59,9 @@
 #include "../../Menu/PrHudVariables.h"      // [CHOSEN, not recovered] showHudVariableFor
 #include "../Objects/Game/SupplyObject.h"   // [CHOSEN, not recovered] updateSupplyHud
 #include "../../IO/Network/ProtocolLayer/NetServer.h"   // [CHOSEN, not recovered] updateLagometer
+#include "../Objects/GameLogicComp/ArmorGLComp.h"           // [CHOSEN, not recovered] updateBleedHud
+#include "../Objects/GameLogicComp/ArmorGLCompTemplate.h"   // [CHOSEN, not recovered] updateBleedHud
+#include "../Objects/ObjectLayoutAccess.h"                  // [CHOSEN, not recovered] updateBleedHud
 
 #include <list>
 #include <string>
@@ -306,6 +309,34 @@ void updateLagometer()
     const float up = sent > 0.0f ? status.packetsLostSendPerSecond / sent : 0.0f;
     const float down = received > 0.0f ? status.packetsLostReceivePerSecond / received : 0.0f;
     hud::showPacketLoss(up, down);
+}
+
+// [CHOSEN, not recovered] Project Reality's bleed and pain HUD, once per tick: the local soldier's
+// hit points against its armour template's criticalDamage. A different soldier starts afresh.
+void updateBleedHud()
+{
+    static unsigned int lastTick = 0;
+    static world::IObject* lastSoldier = 0;
+    const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
+    if (tick == lastTick)
+        return;
+    lastTick = tick;
+
+    world::IPlayer* const local = world::playerManager->getLocalHumanPlayer();
+    world::IObject* const soldier = local ? local->getDefaultVehicle() : 0;
+    world::ArmorGLComp* const armor = soldier
+        ? static_cast<world::ArmorGLComp*>(static_cast<world::IArmorGLComp*>(
+              world::object_detail::LayoutAccess::armorComponent(soldier)))
+        : 0;
+    if (soldier != lastSoldier || !armor)
+    {
+        lastSoldier = soldier;
+        hud::resetBleedHud();
+        if (!armor)
+            return;
+    }
+    hud::updateBleedHud(armor->getHitPoints(),
+                        armor->getTemplateForSpawner()->getCriticalDamage(), tick);
 }
 
 bool s_menuMusicHold        = true;    // byte_96E340: activateMenu skips the menu-music start once
@@ -2251,6 +2282,7 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
     hud::updateTimedHudVariables();                                             // [CHOSEN, not recovered]
     updateSupplyHud();                                                          // [CHOSEN, not recovered]
     updateLagometer();                                                          // [CHOSEN, not recovered]
+    updateBleedHud();                                                           // [CHOSEN, not recovered]
 #endif
     if (renderTicks >= 1)
     {

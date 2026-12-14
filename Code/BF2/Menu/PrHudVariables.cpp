@@ -343,6 +343,130 @@ void clearPacketLoss()
     setPacketLoss("serverToClientLoss", "serverToClientIcon", std::wstring(), 0);
 }
 
+namespace {
+struct BleedState
+{
+    bool haveLastHp;
+    float lastHp;
+    unsigned int blinkToggleTick;
+    unsigned int painHideTick;
+};
+BleedState s_bleed = { false, 0.0f, 0, 0 };
+const float ticksPerSecond = 30.0f;
+
+float bleedFloat(const char* name)
+{
+    const float* const value = layer().getFloatByName(name);
+    return value ? *value : 0.0f;
+}
+void setBleedFloat(const char* name, float value)
+{
+    if (float* const target = layer().getFloatByName(name))
+        *target = value;
+}
+bool bleedBool(const char* name)
+{
+    const bool* const value = layer().getBoolByName(name);
+    return value && *value;
+}
+void setBleedBool(const char* name, bool value)
+{
+    if (bool* const target = layer().getBoolByName(name))
+        *target = value;
+}
+float lerp(float from, float to, float t)
+{
+    return from + (to - from) * t;
+}
+float rangeFraction(float value, float from, float to)
+{
+    if (to <= from)
+        return value >= to ? 1.0f : 0.0f;
+    const float t = (value - from) / (to - from);
+    return t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+}
+unsigned int ticksFor(float seconds)
+{
+    return seconds > 0.0f ? static_cast<unsigned int>(seconds * ticksPerSecond) : 0u;
+}
+
+void hideBleeding()
+{
+    setBleedBool("BleedShow", false);
+    setBleedBool("BleedTunnelBlink", false);
+    setBleedBool("BleedGreyoutShow", false);
+    s_bleed.blinkToggleTick = 0;
+}
+
+void showBleeding(float hp, float criticalDamage, unsigned int tick)
+{
+    setBleedBool("BleedShow", true);
+    setBleedBool("BleedGreyoutShow", true);
+    if (tick >= s_bleed.blinkToggleTick)
+    {
+        const bool blink = !bleedBool("BleedTunnelBlink");
+        setBleedBool("BleedTunnelBlink", blink);
+        s_bleed.blinkToggleTick = tick + ticksFor(bleedFloat(blink ? "BleedTunnelBlinkSeconds"
+                                                                   : "BleedTunnelNoBlinkSeconds"));
+    }
+    const float bleeding = 1.0f - hp / criticalDamage;
+    setBleedFloat("BleedTunnelAlpha",
+                  lerp(bleedFloat("BleedTunnelAlphaMin"), bleedFloat("BleedTunnelAlphaMax"), bleeding));
+    setBleedFloat("BleedGreyoutAlpha",
+                  lerp(bleedFloat("BleedGreyoutAlphaMin"), bleedFloat("BleedGreyoutAlphaMax"), bleeding));
+}
+
+void updatePain(float hpLost, unsigned int tick)
+{
+    bool showing = bleedBool("BleedPainShow") && tick < s_bleed.painHideTick;
+    const float alphaHpMin = bleedFloat("BleedPainAlphaHpMin");
+    const float secondsHpMin = bleedFloat("BleedPainSecondsHpMin");
+    if (hpLost > alphaHpMin || hpLost > secondsHpMin)
+    {
+        const float alpha = lerp(bleedFloat("BleedPainAlphaMin"), bleedFloat("BleedPainAlphaMax"),
+                                 rangeFraction(hpLost, alphaHpMin, bleedFloat("BleedPainAlphaHpMax")));
+        const float shownAlpha = showing ? bleedFloat("BleedPainAlpha") : 0.0f;
+        if (alpha > shownAlpha)
+        {
+            setBleedFloat("BleedPainAlpha", alpha);
+            const float seconds = lerp(bleedFloat("BleedPainSecondsMin"), bleedFloat("BleedPainSecondsMax"),
+                                       rangeFraction(hpLost, secondsHpMin, bleedFloat("BleedPainSecondsHpMax")));
+            s_bleed.painHideTick = tick + ticksFor(seconds);
+        }
+        showing = true;
+    }
+    setBleedBool("BleedPainShow", showing);
+}
+}
+
+void resetBleedHud()
+{
+    s_bleed.haveLastHp = false;
+    s_bleed.painHideTick = 0;
+    if (!g_hudInformationLayer)
+        return;
+    hideBleeding();
+    setBleedBool("BleedPainShow", false);
+}
+
+void updateBleedHud(float hp, float criticalDamage, unsigned int tick)
+{
+    if (!g_hudInformationLayer)
+        return;
+    if (hp <= 0.0f)
+    {
+        resetBleedHud();
+        return;
+    }
+    if (criticalDamage > 0.0f && hp <= criticalDamage)
+        showBleeding(hp, criticalDamage, tick);
+    else
+        hideBleeding();
+    updatePain(s_bleed.haveLastHp ? s_bleed.lastHp - hp : 0.0f, tick);
+    s_bleed.lastHp = hp;
+    s_bleed.haveLastHp = true;
+}
+
 void updateTimedHudVariables()
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();

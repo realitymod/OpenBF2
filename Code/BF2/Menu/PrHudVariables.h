@@ -40,6 +40,16 @@ void showPacketLoss(float up, float down);
 // Empties both loss texts and sets both levels to 0.
 void clearPacketLoss();
 
+// Project Reality's bleed and pain HUD, one call per game tick for the local soldier. hp is its
+// armour's hit points, criticalDamage its template's criticalDamage: at or below it the soldier
+// bleeds (BleedShow, BleedGreyoutShow, the BleedTunnelBlink cycle, and BleedTunnelAlpha /
+// BleedGreyoutAlpha ramping towards 0 hp). A drop in hp since the previous call shows BleedPainShow
+// with a BleedPainAlpha and duration scaled by the drop. Tuning comes from the Bleed*Min/Max and
+// *Seconds variables the HUD content sets. hp <= 0 resets.
+void updateBleedHud(float hp, float criticalDamage, unsigned int tick);
+// Hides everything and forgets the last hit points; for no soldier or a new one.
+void resetBleedHud();
+
 } } }
 #endif
 #endif

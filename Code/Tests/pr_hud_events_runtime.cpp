@@ -105,6 +105,65 @@ int main()
     check(std::wstring(lossTexts[0]).empty() && std::wstring(lossTexts[1]).empty()
           && lossLevels[0] == 0 && lossLevels[1] == 0, "cleared");
 
+    // Bleed and pain, with PR's tuning from HudElementsBleed.con
+    struct { const char* name; float value; } bleedFloats[] = {
+        {"BleedTunnelBlinkSeconds", 0.5f}, {"BleedTunnelNoBlinkSeconds", 3.5f},
+        {"BleedTunnelAlphaMin", 0.35f}, {"BleedTunnelAlphaMax", 1.5f},
+        {"BleedGreyoutAlphaMin", 0.25f}, {"BleedGreyoutAlphaMax", 1.0f},
+        {"BleedPainAlphaHpMin", 2.0f}, {"BleedPainAlphaHpMax", 20.0f},
+        {"BleedPainAlphaMin", 0.25f}, {"BleedPainAlphaMax", 0.95f},
+        {"BleedPainSecondsHpMin", 20.0f}, {"BleedPainSecondsHpMax", 50.0f},
+        {"BleedPainSecondsMin", 0.1f}, {"BleedPainSecondsMax", 0.15f},
+        {"BleedTunnelAlpha", 0.0f}, {"BleedGreyoutAlpha", 0.0f}, {"BleedPainAlpha", 0.0f}};
+    static float bleedValues[sizeof(bleedFloats) / sizeof(bleedFloats[0])];
+    for (unsigned i = 0; i < sizeof(bleedFloats) / sizeof(bleedFloats[0]); ++i)
+    {
+        bleedValues[i] = bleedFloats[i].value;
+        layer.registerFloat(bleedFloats[i].name, &bleedValues[i]);
+    }
+    static bool bleedShow, tunnelBlink, greyoutShow, painShow;
+    layer.registerBool("BleedShow", &bleedShow);
+    layer.registerBool("BleedTunnelBlink", &tunnelBlink);
+    layer.registerBool("BleedGreyoutShow", &greyoutShow);
+    layer.registerBool("BleedPainShow", &painShow);
+    float* const tunnelAlpha = layer.getFloatByName("BleedTunnelAlpha");
+    float* const greyoutAlpha = layer.getFloatByName("BleedGreyoutAlpha");
+    float* const painAlpha = layer.getFloatByName("BleedPainAlpha");
+    const float critical = 75.0f;
+    auto near = [](float a, float b) { return a - b < 0.001f && b - a < 0.001f; };
+
+    hud::resetBleedHud();
+    hud::updateBleedHud(100.0f, critical, 1000);
+    check(!bleedShow && !greyoutShow && !tunnelBlink && !painShow, "healthy: nothing shown");
+    hud::updateBleedHud(99.0f, critical, 1001);
+    check(!painShow, "a 1 hp drop is below the pain threshold");
+    hud::updateBleedHud(89.0f, critical, 1002);
+    check(painShow && near(*painAlpha, 0.25f + 0.7f * (8.0f / 18.0f)), "a 10 hp drop flashes pain");
+    hud::updateBleedHud(89.0f, critical, 1004);
+    check(painShow, "pain lasts while the 0.1 s spike runs (3 ticks)");
+    hud::updateBleedHud(89.0f, critical, 1005);
+    check(!painShow, "pain ends after its duration");
+    hud::updateBleedHud(75.0f, critical, 1006);
+    check(bleedShow && greyoutShow && tunnelBlink, "at criticalDamage: bleeding, the tunnel blinks at once");
+    check(near(*tunnelAlpha, 0.35f) && near(*greyoutAlpha, 0.25f), "alphas start at their minimum");
+    hud::updateBleedHud(75.0f, critical, 1006 + 14);
+    check(tunnelBlink, "blink stays on for 0.5 s (15 ticks)");
+    hud::updateBleedHud(75.0f, critical, 1006 + 15);
+    check(!tunnelBlink, "then off");
+    hud::updateBleedHud(75.0f, critical, 1006 + 15 + 105);
+    check(tunnelBlink, "and on again after 3.5 s (105 ticks)");
+    hud::updateBleedHud(37.5f, critical, 1200);
+    check(near(*tunnelAlpha, 0.35f + 1.15f * 0.5f) && near(*greyoutAlpha, 0.25f + 0.75f * 0.5f),
+          "alphas ramp towards 0 hp");
+    hud::updateBleedHud(80.0f, critical, 1201);
+    check(!bleedShow && !greyoutShow && !tunnelBlink, "healed above criticalDamage: bleeding ends");
+    hud::updateBleedHud(50.0f, 0.0f, 1202);
+    check(!bleedShow, "criticalDamage 0 never bleeds");
+    hud::updateBleedHud(0.0f, critical, 1203);
+    check(!bleedShow && !painShow, "0 hp resets");
+    hud::updateBleedHud(60.0f, critical, 1204);
+    check(!painShow, "the first sample after a reset is not a hit");
+
     g_hudInformationLayer = nullptr;
     std::printf("%u checks, %u failures\n", checks, failures);
     return failures ? 1 : 0;
