@@ -231,6 +231,9 @@ void BF2HudManager::handleGameLogicEvent(unsigned int id, EventNode*, void* data
     case GLPrSpawnBlock:                                          // [CHOSEN, not recovered]
         showSpawnBlock(eventValue<int>(data));
         return;
+    case GLPrBlackScreen:                                         // [CHOSEN, not recovered]
+        showBlackScreen(eventValue<int>(data));
+        return;
     case 9: case 11: case 12: {
         IPlayer* local = playerManager->getLocalHumanPlayer();
         if (!local || (id != 11 && local->getIsCommander())) return;

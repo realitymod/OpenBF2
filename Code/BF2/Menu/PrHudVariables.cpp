@@ -297,6 +297,16 @@ void showSpawnBlock(int reason)
         *ready = spawnPointSelected;
 }
 
+void showBlackScreen(int mode)
+{
+    if (!g_hudInformationLayer || mode < 0 || mode > 2)
+        return;
+    if (bool* const on = layer().getBoolByName("PrBlackScreen"))
+        *on = mode != 0;
+    if (bool* const fast = layer().getBoolByName("PrBlackScreenFast"))
+        *fast = mode == 2;
+}
+
 void updateTimedHudVariables()
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();

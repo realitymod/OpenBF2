@@ -63,6 +63,24 @@ int main()
     hud::showSupplyAmount(0);
     check(!*close && std::wstring(*text) == L"205", "no crate clears CloseToSupply, keeps the text");
 
+    bool blackScreen = false;
+    bool blackScreenFast = false;
+    layer.registerBool("PrBlackScreen", &blackScreen);
+    layer.registerBool("PrBlackScreenFast", &blackScreenFast);
+    bool* const on = layer.getBoolByName("PrBlackScreen");
+    bool* const fast = layer.getBoolByName("PrBlackScreenFast");
+    check(on && fast, "black screen variables registered");
+    if (!on || !fast)
+        return 1;
+    hud::showBlackScreen(2);
+    check(*on && *fast, "mode 2 is on and fast");
+    hud::showBlackScreen(7);
+    check(*on && *fast, "an unknown mode changes nothing");
+    hud::showBlackScreen(1);
+    check(*on && !*fast, "mode 1 is on, not fast");
+    hud::showBlackScreen(0);
+    check(!*on && !*fast, "mode 0 is off");
+
     g_hudInformationLayer = nullptr;
     std::printf("%u checks, %u failures\n", checks, failures);
     return failures ? 1 : 0;

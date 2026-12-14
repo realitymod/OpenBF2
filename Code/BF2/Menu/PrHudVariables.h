@@ -29,6 +29,10 @@ void showSupplyAmount(int amount);
 // no spawn point selected, clears SpawnReady instead; 0 clears the block.
 void showSpawnBlock(int reason);
 
+// Shows the black screen mode from GLPrBlackScreen through PrBlackScreen and PrBlackScreenFast:
+// 0 off, 1 on, 2 on with the fast fade. Other values change nothing.
+void showBlackScreen(int mode);
+
 } } }
 #endif
 #endif

@@ -8,7 +8,11 @@ namespace dice { namespace hfe {
 enum PrGameLogicEvent
 {
     // Server to a dead player's client: int spawn block reason, 0 when cleared.
-    GLPrSpawnBlock = 24
+    GLPrSpawnBlock = 24,
+    // Server to a player's client: int black screen mode, 0 off, 1 on, 2 on with the fast fade.
+    GLPrBlackScreen = 25,
+
+    GLPrLastEvent = GLPrBlackScreen
 };
 
 } }

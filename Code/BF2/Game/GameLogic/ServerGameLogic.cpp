@@ -47,7 +47,7 @@
 #include "../Objects/Game/ControlPoint.h"         // uFirstPreGame's cp->reset()
 #include "../Objects/Game/ObjectSpawner.h"        // uFirstPreGame's ObjectSpawner::reset()
 #include "../Objects/Game/SupplyDepot.h"          // uFirstPreGame's direct depot reset
-#include "../PrGameLogicEvents.h"                 // [CHOSEN, not recovered] setPlayerSpawnBlock
+#include "../PrGameLogicEvents.h"                 // [CHOSEN, not recovered] PR event ids
 #include "../GameServer/ServerVoteManager.h"      // updateKickPlayers - update's tail
 #include "../GameServer/ServerSettings.h"         // uEndGame / uFirstEndGame: roundsPerMap, endDelay, endOfRoundDelay
 #include "../MapList.h"                           // loadNextLevel / calcNextMapIndex - mapList
@@ -2651,7 +2651,8 @@ PyObject* sgl_sendGameLogicEvent(PyObject*, PyObject* args)
                      + py_arg<int>(args, 2, payload);
     if (failed)
         return 0;
-    if (eventId > 24)
+    // [CHOSEN, not recovered] Retail's bound is 24; Project Reality's events follow it.
+    if (eventId > GLPrLastEvent)
     {
         PyErr_SetString(PyExc_RuntimeError, "only one event ID byte allowed");
         return 0;
