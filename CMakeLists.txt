@@ -1560,6 +1560,10 @@ target_link_options(bf2_client PRIVATE
     # the lowest value it accepts for x86. What governs the frame is the 6.0 boundary, so 5.01 and
     # retail's 4.0 behave identically here; the field itself still differs from the shipped image.
     /SUBSYSTEM:WINDOWS,5.01
+    # [CHOSEN, not recovered] Retail BF2.exe is not large-address-aware; PRBF2.exe is (header
+    # characteristics 0x12E). PR's content exceeds the 2 GB a 32-bit process gets without it: the
+    # client ran out of address space right after the first in-game frame on adak.
+    /LARGEADDRESSAWARE
     /NODEFAULTLIB:python27.lib
     "/MAP:${BF2_CLIENT_OUTPUT_DIR}/BF2.map"
     /IGNORE:4006,4088,4098
