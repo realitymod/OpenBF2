@@ -81,6 +81,22 @@ int main()
     hud::showBlackScreen(0);
     check(!*on && !*fast, "mode 0 is off");
 
+    bool assetSquadLeader = false;
+    bool assetsLocked = false;
+    layer.registerBool("isAssetSL", &assetSquadLeader);
+    layer.registerBool("isAssetLocked", &assetsLocked);
+    bool* const assetSL = layer.getBoolByName("isAssetSL");
+    bool* const locked = layer.getBoolByName("isAssetLocked");
+    check(assetSL && locked, "asset squad variables registered");
+    if (!assetSL || !locked)
+        return 1;
+    hud::showAssetSquadState(3);
+    check(*assetSL && *locked, "flags 3 is a locked asset squad leader");
+    hud::showAssetSquadState(1);
+    check(*assetSL && !*locked, "flags 1 is an unlocked asset squad leader");
+    hud::showAssetSquadState(0);
+    check(!*assetSL && !*locked, "flags 0 clears both");
+
     const wchar_t* lossTexts[2];
     int lossLevels[2] = { -1, -1 };
     const char* const lossTextNames[2] = { "clientToServerLoss", "serverToClientLoss" };

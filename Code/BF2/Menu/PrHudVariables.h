@@ -33,6 +33,10 @@ void showSpawnBlock(int reason);
 // 0 off, 1 on, 2 on with the fast fade. Other values change nothing.
 void showBlackScreen(int mode);
 
+// Shows the ACSYS squad state from GLPrAssetSquadState through isAssetSL (bit 0) and
+// isAssetLocked (bit 1).
+void showAssetSquadState(int flags);
+
 // Shows packet loss, each a fraction of the packets that way, through clientToServerLoss
 // ("N% up") and serverToClientLoss ("N% down"), and colours each through clientToServerIcon /
 // serverToClientIcon: 0 up to 2%, 1 above 2%, 2 above 5%, 3 above 8%.

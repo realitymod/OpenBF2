@@ -307,6 +307,16 @@ void showBlackScreen(int mode)
         *fast = mode == 2;
 }
 
+void showAssetSquadState(int flags)
+{
+    if (!g_hudInformationLayer)
+        return;
+    if (bool* const assetSL = layer().getBoolByName("isAssetSL"))
+        *assetSL = (flags & 1) != 0;
+    if (bool* const locked = layer().getBoolByName("isAssetLocked"))
+        *locked = (flags & 2) != 0;
+}
+
 namespace {
 int packetLossLevel(float loss)
 {

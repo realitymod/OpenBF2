@@ -11,8 +11,10 @@ enum PrGameLogicEvent
     GLPrSpawnBlock = 24,
     // Server to a player's client: int black screen mode, 0 off, 1 on, 2 on with the fast fade.
     GLPrBlackScreen = 25,
+    // Server to a squad leader's client: int flags, bit 0 asset squad leader, bit 1 assets locked.
+    GLPrAssetSquadState = 26,
 
-    GLPrLastEvent = GLPrBlackScreen
+    GLPrLastEvent = GLPrAssetSquadState
 };
 
 } }
