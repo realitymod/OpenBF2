@@ -162,6 +162,9 @@ public:
     // [CHOSEN, not recovered] Project Reality's ObjectTemplate.isCoax: a vehicle whose secondary
     // weapon sets it fires that weapon through the toggle-weapon key; see applyCoaxInput.
     /* 521 */ bool  m_isCoax;
+    // [CHOSEN, not recovered] Project Reality's ObjectTemplate.cannotBeDisabled: the weapon ignores
+    // GenericFireArm::setDisabled, so vehicle damage never disables it.
+    /* 522 */ bool  m_cannotBeDisabled;
 };
 
 } // namespace world
