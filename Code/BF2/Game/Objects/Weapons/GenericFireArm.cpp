@@ -970,6 +970,15 @@ bool GenericFireArm::isDisabled() const
     return m_disabled;
 }
 
+float GenericFireArm::getDelayToUseLeft() const
+{
+    const int ticksLeft = m_deployDoneTick - static_cast<int>(WorldPref::getTickCount());
+    const int delayTicks = m_template->m_delayToUseTimes30;
+    if (ticksLeft <= 0 || delayTicks <= 0)
+        return 0.0f;
+    return static_cast<float>(ticksLeft) / static_cast<float>(delayTicks);
+}
+
 // . Notifies the old owner component only when the player actually changes.
 void GenericFireArm::setPlayer(IPlayer* player)
 {

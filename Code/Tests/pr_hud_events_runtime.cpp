@@ -182,7 +182,24 @@ int main()
     check(!painShow, "the first sample after a reset is not a hit");
 
     bool coaxEnabled = true;
+    float primary[4] = {}, secondary[4] = {};
+    bool primaryDelayShow = false, secondaryDelayShow = false;
+    float primaryDelayTime = -1.0f, secondaryDelayTime = -1.0f;
     layer.registerBool("fcs_coax_enabled", &coaxEnabled);
+    const char* const channels[4] = { "R", "G", "B", "A" };
+    for (int i = 0; i < 4; ++i)
+    {
+        layer.registerFloat(std::string("PrimaryWeapon") + channels[i], &primary[i]);
+        layer.registerFloat(std::string("SecondaryWeapon") + channels[i], &secondary[i]);
+    }
+    layer.registerBool("PrimaryDelayToUseShow", &primaryDelayShow);
+    layer.registerFloat("PrimaryDelayToUseTime", &primaryDelayTime);
+    layer.registerBool("SecondaryDelayToUseShow", &secondaryDelayShow);
+    layer.registerFloat("SecondaryDelayToUseTime", &secondaryDelayTime);
+    auto isColour = [](const float* c, float r, float g, float b) {
+        return c[0] == r && c[1] == g && c[2] == b && c[3] == 1.0f;
+    };
+
     io::PlayerInput input = {};
     auto sample = [&](float fire, io::PlayerInputMap pressedKey, bool hasCoax) {
         input = io::PlayerInput();
@@ -220,6 +237,10 @@ int main()
           "coax on: fire moves to alt-fire");
     sample(0.0f, io::PIFire, true);
     check(input.inputs[io::PIAltFire] == 0.0f, "coax on: alt-fire follows fire");
+    hud::showWeaponState(false, false, 0.0f);
+    hud::showWeaponState(true, false, 0.0f);
+    check(isColour(primary, 0.4f, 0.4f, 0.4f) && isColour(secondary, 1.0f, 1.0f, 1.0f),
+          "coax on: the secondary is selected");
     sample(1.0f, io::PIToggleWeapon, true);
     check(!coaxEnabled && input.inputs[io::PIFire] == 1.0f && input.inputs[io::PIAltFire] == 0.0f,
           "coax off again; the toggling sample still fires the primary, as in rhooks");
@@ -232,6 +253,24 @@ int main()
     sample(0.0f, io::PIToggleWeapon, true);
     sample(0.0f, io::PIFire, false);
     check(!coaxEnabled, "leaving the coax vehicle leaves coax");
+
+    hud::showWeaponState(false, false, 0.0f);
+    hud::showWeaponState(true, false, 0.0f);
+    check(isColour(primary, 1.0f, 1.0f, 1.0f) && isColour(secondary, 1.0f, 1.0f, 1.0f),
+          "no coax: both weapons selected");
+    hud::showWeaponState(false, true, 0.5f);
+    check(isColour(primary, 1.0f, 0.0f, 0.0f) && primaryDelayShow && primaryDelayTime == 0.5f,
+          "damaged wins over delayed, delay still shown");
+    hud::showWeaponState(true, false, 0.25f);
+    check(isColour(secondary, 1.0f, 0.5f, 0.0f) && secondaryDelayShow && secondaryDelayTime == 0.25f,
+          "delayed is orange");
+    hud::showWeaponState(true, false, 0.0f);
+    check(!secondaryDelayShow && secondaryDelayTime == 0.0f, "ready clears the delay");
+    sample(0.0f, io::PIToggleWeapon, true);
+    hud::showWeaponState(false, true, 0.0f);
+    hud::showWeaponState(true, false, 0.3f);
+    check(isColour(primary, 0.8f, 0.2f, 0.3f) && isColour(secondary, 1.0f, 0.5f, 0.0f),
+          "coax on: damaged and delayed colours of the unselected and selected weapon");
 
     g_hudInformationLayer = nullptr;
     std::printf("%u checks, %u failures\n", checks, failures);

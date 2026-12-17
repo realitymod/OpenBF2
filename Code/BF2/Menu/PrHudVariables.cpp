@@ -535,6 +535,31 @@ void filterWeaponInput(io::PlayerInput& input, bool hasCoax)
         *coaxEnabled = s_coax.coaxEnabled;
 }
 
+void showWeaponState(bool secondary, bool damaged, float delayToUseLeft)
+{
+    if (!g_hudInformationLayer)
+        return;
+    const bool coaxOn = s_coax.hasCoax && s_coax.coaxEnabled;
+    const bool selected = !s_coax.hasCoax || (secondary ? coaxOn : !coaxOn);
+    const bool delayed = delayToUseLeft > 0.0f;
+    static const float colours[3][2][4] = {
+        { { 0.4f, 0.4f, 0.4f, 1.0f }, { 1.0f, 1.0f, 1.0f, 1.0f } },   // ready: unselected, selected
+        { { 0.8f, 0.4f, 0.2f, 1.0f }, { 1.0f, 0.5f, 0.0f, 1.0f } },   // delayed
+        { { 0.8f, 0.2f, 0.3f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } },   // damaged
+    };
+    const float* const colour = colours[damaged ? 2 : delayed ? 1 : 0][selected ? 1 : 0];
+
+    const std::string prefix = secondary ? "Secondary" : "Primary";
+    const char* const channels[4] = { "R", "G", "B", "A" };
+    for (int i = 0; i < 4; ++i)
+        if (float* const value = layer().getFloatByName(prefix + "Weapon" + channels[i]))
+            *value = colour[i];
+    if (bool* const show = layer().getBoolByName(prefix + "DelayToUseShow"))
+        *show = delayed;
+    if (float* const time = layer().getFloatByName(prefix + "DelayToUseTime"))
+        *time = delayed ? delayToUseLeft : 0.0f;
+}
+
 void updateTimedHudVariables()
 {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();

@@ -62,6 +62,11 @@ void resetBleedHud();
 // With coax, the toggle-weapon key is consumed and switches coax, also blocking fire; while coax is
 // on, fire moves to alt-fire, otherwise alt-fire is cleared. fcs_coax_enabled shows whether coax is on.
 void filterWeaponInput(io::PlayerInput& input, bool hasCoax);
+// Shows one of the vehicle's weapons through PrimaryWeapon{R,G,B,A} or SecondaryWeapon{R,G,B,A}:
+// white when selected, grey when not; red when damaged, orange while delayToUseLeft, the share of
+// its delayToUse still to run, is above 0, which also drives {Primary,Secondary}DelayToUse{Show,Time}.
+// Without coax both weapons count as selected; with it, the primary unless coax is on.
+void showWeaponState(bool secondary, bool damaged, float delayToUseLeft);
 
 } } }
 #endif

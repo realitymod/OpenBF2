@@ -236,6 +236,9 @@ public:
     // cannotBeDisabled ignores the call. The server sends the state to the owner in the heat byte.
     void setDisabled(bool disabled);
     bool isDisabled() const;
+    // [CHOSEN, not recovered] For Project Reality's weapon HUD: the share of the template's
+    // delayToUse still to run since the weapon was last enabled, 0 when it is ready or has no delay.
+    float getDelayToUseLeft() const;
     int getWeaponClass() const;
     IObjectTemplate* getSecondaryProjectileTemplate() const;
 

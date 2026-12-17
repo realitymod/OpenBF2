@@ -62,8 +62,8 @@
 #include "../Objects/GameLogicComp/ArmorGLComp.h"           // [CHOSEN, not recovered] updateBleedHud
 #include "../Objects/GameLogicComp/ArmorGLCompTemplate.h"   // [CHOSEN, not recovered] updateBleedHud
 #include "../Objects/ObjectLayoutAccess.h"                  // [CHOSEN, not recovered] updateBleedHud
-#include "../Objects/GenericFireArmTemplate.h"               // [CHOSEN, not recovered] coax
-#include "../Objects/Weapons/GenericFireArm.h"               // [CHOSEN, not recovered] coax
+#include "../Objects/GenericFireArmTemplate.h"               // [CHOSEN, not recovered] coax + weapon HUD
+#include "../Objects/Weapons/GenericFireArm.h"               // [CHOSEN, not recovered] coax + weapon HUD
 #include "../../Scene/Object/ObjectTypes/Game/IPlayerControlObject.h"   // [CHOSEN, not recovered] same
 
 #include <list>
@@ -367,6 +367,24 @@ bool localVehicleHasCoax()
     world::IObject* const secondary = pco ? pco->getActiveWeapon(1) : 0;
     return fireArmOf(secondary)
         && static_cast<const world::GenericFireArmTemplate*>(secondary->getTemplate())->m_isCoax;
+}
+
+// [CHOSEN, not recovered] Project Reality's weapon HUD, once per tick while in a vehicle: each
+// active weapon's damage (GenericFireArm::isDisabled) and delayToUse. On foot the colours stay as they are.
+void updateWeaponHud()
+{
+    static unsigned int lastTick = 0;
+    const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
+    if (tick == lastTick)
+        return;
+    lastTick = tick;
+
+    world::IPlayerControlObject* const pco = localVehicleControlObject();
+    if (!pco)
+        return;
+    for (int slot = 0; slot <= 1; ++slot)
+        if (world::GenericFireArm* const weapon = fireArmOf(pco->getActiveWeapon(slot)))
+            hud::showWeaponState(slot == 1, weapon->isDisabled(), weapon->getDelayToUseLeft());
 }
 
 bool s_menuMusicHold        = true;    // byte_96E340: activateMenu skips the menu-music start once
@@ -2313,6 +2331,7 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
     updateSupplyHud();                                                          // [CHOSEN, not recovered]
     updateLagometer();                                                          // [CHOSEN, not recovered]
     updateBleedHud();                                                           // [CHOSEN, not recovered]
+    updateWeaponHud();                                                          // [CHOSEN, not recovered]
 #endif
     if (renderTicks >= 1)
     {
