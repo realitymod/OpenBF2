@@ -159,6 +159,9 @@ public:
     // retail layout: the weapon reloads only while prone, and its soldier cannot leave prone during
     // the reload. Enforced on player input; see GameServer::simulatePlayerUpdate.
     /* 520 */ bool  m_proneOnlyReload;
+    // [CHOSEN, not recovered] Project Reality's ObjectTemplate.isCoax: a vehicle whose secondary
+    // weapon sets it fires that weapon through the toggle-weapon key; see applyCoaxInput.
+    /* 521 */ bool  m_isCoax;
 };
 
 } // namespace world

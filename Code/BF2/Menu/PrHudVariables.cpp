@@ -6,6 +6,7 @@
 #include "../Core/ConsoleObjectMacro.h"
 #include "../Core/ConsoleObjects.h"
 #include "../Game/HudInformationLayer.h"
+#include "../IO/Input/PlayerInput.h"
 #include <chrono>
 #include <deque>
 #include <initializer_list>
@@ -475,6 +476,63 @@ void updateBleedHud(float hp, float criticalDamage, unsigned int tick)
     updatePain(s_bleed.haveLastHp ? s_bleed.lastHp - hp : 0.0f, tick);
     s_bleed.lastHp = hp;
     s_bleed.haveLastHp = true;
+}
+
+namespace {
+struct CoaxState
+{
+    bool hasCoax;
+    bool coaxEnabled;
+    bool fireBlocked;
+};
+CoaxState s_coax = {};
+
+bool pressed(const io::PlayerInput& input, io::PlayerInputMap key)
+{
+    return input.inputs[key] != 0.0f;
+}
+}
+
+void filterWeaponInput(io::PlayerInput& input, bool hasCoax)
+{
+    if (hasCoax != s_coax.hasCoax)
+    {
+        s_coax.hasCoax = hasCoax;
+        s_coax.coaxEnabled = false;
+    }
+    for (int key = io::PIWeaponSelect1; key <= io::PIWeaponSelect6; ++key)
+    {
+        if (pressed(input, static_cast<io::PlayerInputMap>(key)))
+        {
+            s_coax.coaxEnabled = false;
+            s_coax.fireBlocked = true;
+            break;
+        }
+    }
+    if (pressed(input, io::PIToggleFireRate))
+        s_coax.fireBlocked = true;
+    if (!pressed(input, io::PIFire))
+        s_coax.fireBlocked = false;
+    else if (s_coax.fireBlocked)
+        input.inputs[io::PIFire] = 0.0f;
+
+    if (s_coax.hasCoax)
+    {
+        if (pressed(input, io::PIToggleWeapon))
+        {
+            s_coax.coaxEnabled = !s_coax.coaxEnabled;
+            input.inputs[io::PIToggleWeapon] = 0.0f;
+            s_coax.fireBlocked = true;
+        }
+        input.inputs[io::PIAltFire] = s_coax.coaxEnabled ? input.inputs[io::PIFire] : 0.0f;
+        if (s_coax.coaxEnabled)
+            input.inputs[io::PIFire] = 0.0f;
+    }
+
+    if (!g_hudInformationLayer)
+        return;
+    if (bool* const coaxEnabled = layer().getBoolByName("fcs_coax_enabled"))
+        *coaxEnabled = s_coax.coaxEnabled;
 }
 
 void updateTimedHudVariables()

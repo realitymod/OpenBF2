@@ -6,6 +6,7 @@
 #include "../BF2/Core/EventManager.h"
 #include "../BF2/Game/HudInformationLayer.h"
 #include "../BF2/Menu/PrHudVariables.h"
+#include "../BF2/IO/Input/PlayerInput.h"
 
 namespace dice { namespace hfe {
 EventManager* eventManager = nullptr;
@@ -179,6 +180,58 @@ int main()
     check(!bleedShow && !painShow, "0 hp resets");
     hud::updateBleedHud(60.0f, critical, 1204);
     check(!painShow, "the first sample after a reset is not a hit");
+
+    bool coaxEnabled = true;
+    layer.registerBool("fcs_coax_enabled", &coaxEnabled);
+    io::PlayerInput input = {};
+    auto sample = [&](float fire, io::PlayerInputMap pressedKey, bool hasCoax) {
+        input = io::PlayerInput();
+        input.inputs[io::PIFire] = fire;
+        input.inputs[io::PIAltFire] = 0.5f;
+        if (pressedKey != io::PIFire)
+            input.inputs[pressedKey] = 1.0f;
+        hud::filterWeaponInput(input, hasCoax);
+    };
+    sample(1.0f, io::PIFire, false);
+    check(input.inputs[io::PIFire] == 1.0f && input.inputs[io::PIAltFire] == 0.5f && !coaxEnabled,
+          "no coax: fire and alt-fire pass");
+    sample(1.0f, io::PIWeaponSelect3, false);
+    check(input.inputs[io::PIFire] == 0.0f, "a weapon select blocks a held fire");
+    sample(1.0f, io::PIFire, false);
+    check(input.inputs[io::PIFire] == 0.0f, "fire stays blocked while held");
+    sample(0.0f, io::PIFire, false);
+    sample(1.0f, io::PIFire, false);
+    check(input.inputs[io::PIFire] == 1.0f, "released fire unblocks");
+    sample(1.0f, io::PIToggleFireRate, false);
+    check(input.inputs[io::PIFire] == 0.0f, "a fire-rate toggle blocks fire");
+    sample(1.0f, io::PIToggleWeapon, false);
+    check(input.inputs[io::PIToggleWeapon] == 1.0f && !coaxEnabled,
+          "no coax: the toggle key passes through");
+    sample(0.0f, io::PIFire, false);
+
+    sample(0.0f, io::PIToggleWeapon, true);
+    check(coaxEnabled && input.inputs[io::PIToggleWeapon] == 0.0f, "coax: the toggle key switches coax on");
+    sample(1.0f, io::PIFire, true);
+    check(input.inputs[io::PIFire] == 0.0f && input.inputs[io::PIAltFire] == 0.0f,
+          "a toggle blocks fire until it is released");
+    sample(0.0f, io::PIFire, true);
+    sample(1.0f, io::PIFire, true);
+    check(input.inputs[io::PIFire] == 0.0f && input.inputs[io::PIAltFire] == 1.0f,
+          "coax on: fire moves to alt-fire");
+    sample(0.0f, io::PIFire, true);
+    check(input.inputs[io::PIAltFire] == 0.0f, "coax on: alt-fire follows fire");
+    sample(1.0f, io::PIToggleWeapon, true);
+    check(!coaxEnabled && input.inputs[io::PIFire] == 1.0f && input.inputs[io::PIAltFire] == 0.0f,
+          "coax off again; the toggling sample still fires the primary, as in rhooks");
+    sample(1.0f, io::PIFire, true);
+    check(input.inputs[io::PIFire] == 0.0f && input.inputs[io::PIAltFire] == 0.0f,
+          "coax off: alt-fire cleared, fire still blocked");
+    sample(0.0f, io::PIToggleWeapon, true);
+    sample(0.0f, io::PIWeaponSelect1, true);
+    check(!coaxEnabled, "a weapon select leaves coax");
+    sample(0.0f, io::PIToggleWeapon, true);
+    sample(0.0f, io::PIFire, false);
+    check(!coaxEnabled, "leaving the coax vehicle leaves coax");
 
     g_hudInformationLayer = nullptr;
     std::printf("%u checks, %u failures\n", checks, failures);

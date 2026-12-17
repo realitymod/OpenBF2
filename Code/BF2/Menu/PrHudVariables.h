@@ -5,7 +5,9 @@
 #include "../Core/BuildConfig.h"
 #if !DEDICATED
 #include <string>
-namespace dice { namespace hfe { namespace hud {
+namespace dice { namespace hfe {
+namespace io { class PlayerInput; }
+namespace hud {
 
 // Once per process, before the HUD setup scripts run: registers every HUD variable PR's HUD content
 // binds to that the engine does not register itself, and the console commands
@@ -53,6 +55,13 @@ void clearPacketLoss();
 void updateBleedHud(float hp, float criticalDamage, unsigned int tick);
 // Hides everything and forgets the last hit points; for no soldier or a new one.
 void resetBleedHud();
+
+// Project Reality's coax toggle and fire block, for each new local input sample. hasCoax: the local
+// player's vehicle has a secondary weapon whose template sets isCoax; a change leaves coax. A
+// weapon-select key leaves coax, and it or the fire-rate key blocks fire until fire is released.
+// With coax, the toggle-weapon key is consumed and switches coax, also blocking fire; while coax is
+// on, fire moves to alt-fire, otherwise alt-fire is cleared. fcs_coax_enabled shows whether coax is on.
+void filterWeaponInput(io::PlayerInput& input, bool hasCoax);
 
 } } }
 #endif

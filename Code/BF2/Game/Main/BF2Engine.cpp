@@ -62,6 +62,9 @@
 #include "../Objects/GameLogicComp/ArmorGLComp.h"           // [CHOSEN, not recovered] updateBleedHud
 #include "../Objects/GameLogicComp/ArmorGLCompTemplate.h"   // [CHOSEN, not recovered] updateBleedHud
 #include "../Objects/ObjectLayoutAccess.h"                  // [CHOSEN, not recovered] updateBleedHud
+#include "../Objects/GenericFireArmTemplate.h"               // [CHOSEN, not recovered] coax
+#include "../Objects/Weapons/GenericFireArm.h"               // [CHOSEN, not recovered] coax
+#include "../../Scene/Object/ObjectTypes/Game/IPlayerControlObject.h"   // [CHOSEN, not recovered] same
 
 #include <list>
 #include <string>
@@ -337,6 +340,33 @@ void updateBleedHud()
     }
     hud::updateBleedHud(armor->getHitPoints(),
                         armor->getTemplateForSpawner()->getCriticalDamage(), tick);
+}
+
+// [CHOSEN, not recovered] The local player's vehicle position, or 0 on foot or without a player.
+world::IPlayerControlObject* localVehicleControlObject()
+{
+    world::IPlayer* const local = world::playerManager->getLocalHumanPlayer();
+    world::IObject* const vehicle = local ? local->getVehicle() : 0;
+    if (!vehicle || vehicle == local->getDefaultVehicle())
+        return 0;
+    return static_cast<world::IPlayerControlObject*>(
+        vehicle->queryInterface(world::IID_IPlayerControlObject));
+}
+
+world::GenericFireArm* fireArmOf(world::IObject* weapon)
+{
+    return weapon ? static_cast<world::GenericFireArm*>(static_cast<world::IWeaponObject*>(
+                        weapon->queryInterface(world::IID_IWeaponObject)))
+                  : 0;
+}
+
+// [CHOSEN, not recovered] Project Reality's coax: the vehicle's secondary weapon sets isCoax.
+bool localVehicleHasCoax()
+{
+    world::IPlayerControlObject* const pco = localVehicleControlObject();
+    world::IObject* const secondary = pco ? pco->getActiveWeapon(1) : 0;
+    return fireArmOf(secondary)
+        && static_cast<const world::GenericFireArmTemplate*>(secondary->getTemplate())->m_isCoax;
 }
 
 bool s_menuMusicHold        = true;    // byte_96E340: activateMenu skips the menu-music start once
@@ -2305,6 +2335,9 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
                 case world::ProneOnlyReloadAllowed:       break;
                 }
             }
+            // [CHOSEN, not recovered] PR's client (rhooks weaponInfoHandler.cpp) then applies the coax
+            // toggle and the fire block after a weapon or fire-rate switch.
+            hud::filterWeaponInput(sample, localVehicleHasCoax());
 #endif
             demo->addPlayerInput(sample);                                       // > Demo::addPlayerInput
             if (game)

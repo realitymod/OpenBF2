@@ -44,6 +44,7 @@ GenericFireArmTemplate::GenericFireArmTemplate()
     m_cannotFireTimer = 1.0f;                        // +512
     m_crosshairFireTime = 3.0f;                      // +516
     m_proneOnlyReload = false;                       // +520 [CHOSEN, not recovered]
+    m_isCoax = false;                                // +521 [CHOSEN, not recovered]
 }
 
 // Console setters that also update derived state.
