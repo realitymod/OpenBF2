@@ -408,7 +408,11 @@ void ObjectSpawner::handleUpdate(float dt, unsigned int)
             if (m_lastSpawnedId != -1)
             {
                 IObject* last = objectManager->getObjectFromGrid(m_lastSpawnedId);
-                if (last)
+                // [CHOSEN, not recovered] Retail also clears a parented object here: a kit carried
+                // by a man-down soldier inherits that soldier's destroyed armor through armorOf,
+                // gets parked in the object cache while still held, and the carrier's dropKit then
+                // attaches live items to it, aborting the next cache pop. Only a root is a wreck.
+                if (last && !last->getParent())
                 {
                     IArmorGLComp* armor = armorOf(last);
                     if (armor && armor->isDestroyed())
