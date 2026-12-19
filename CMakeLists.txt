@@ -1434,6 +1434,9 @@ endif()
 #
 # Rebuild and stage plugins on every client build. Their scripts do not emit full include
 # dependencies, so a glob over plugin sources would miss changes in shared engine headers.
+set(BF2_PLUGIN_CFLAGS "" CACHE STRING
+    "Extra cl flags for renddx9.cmd, swiffplayer.cmd and bf2audio.cmd, e.g. /O2 /Ob2 for an optimized client tree")
+set(BF2_PLUGIN_ENV "${CMAKE_COMMAND}" -E env "BF2_PLUGIN_CFLAGS=${BF2_PLUGIN_CFLAGS}")
 if(TRUE)
     # ⚠ EACH SCRIPT IS NAMED BY ITS FULL NATIVE PATH, not bare beside WORKING_DIRECTORY. cmd.exe
     # finds a bare script name only by searching the current directory, and that search is OFF
@@ -1457,7 +1460,7 @@ if(TRUE)
     )
     set_property(TARGET bf2_textureatlas_native PROPERTY FOLDER "BF2")
     add_custom_target(bf2_renddx9_native
-        COMMAND cmd.exe /d /c "${BF2_RENDDX9_SCRIPT}" native
+        COMMAND ${BF2_PLUGIN_ENV} cmd.exe /d /c "${BF2_RENDDX9_SCRIPT}" native
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/Code/Build"
         COMMENT "Building the native RendDX9.dll (Code/Build/renddx9.cmd native)"
         VERBATIM
@@ -1465,7 +1468,7 @@ if(TRUE)
     set_property(TARGET bf2_renddx9_native PROPERTY FOLDER "BF2")
     add_dependencies(bf2_renddx9_native bf2_textureatlas_native)
     add_custom_target(bf2_swiffplayer_native
-        COMMAND cmd.exe /d /c "${BF2_SWIFFPLAYER_SCRIPT}" native
+        COMMAND ${BF2_PLUGIN_ENV} cmd.exe /d /c "${BF2_SWIFFPLAYER_SCRIPT}" native
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/Code/Build"
         COMMENT "Building the native SwiffPlayer.dll (Code/Build/swiffplayer.cmd native)"
         VERBATIM
@@ -1481,7 +1484,7 @@ if(TRUE)
     # ordering rule as the two above: after SwiffPlayer, never concurrently.
     file(TO_NATIVE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Code/Build/bf2audio.cmd" BF2_BF2AUDIO_SCRIPT)
     add_custom_target(bf2_bf2audio_native
-        COMMAND cmd.exe /d /c "${BF2_BF2AUDIO_SCRIPT}" native
+        COMMAND ${BF2_PLUGIN_ENV} cmd.exe /d /c "${BF2_BF2AUDIO_SCRIPT}" native
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/Code/Build"
         COMMENT "Building the native BF2Audio.dll (Code/Build/bf2audio.cmd native)"
         VERBATIM

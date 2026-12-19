@@ -31,7 +31,7 @@ versions.
 | --- | --- | --- |
 | Build configuration | `gameswf_shape.cpp`, build manifest | Disable the optional OpenGL shape-debug path. Exclude the inactive XMLSocket translation unit, whose unconditional SDL include is unavailable in this build. |
 | Host access and images | `gameswf.h`, `gameswf_action.*`, `gameswf_impl.*`, `gameswf_render.*` | Global-object access, named bitmap exports, external bitmap creation policy, texture loading, and background-color readback. Exported names must own their string storage. |
-| ActionScript objects | `gameswf_action.*`, `gameswf_string.cpp` | Properties and prototype accessors, class registration, object literals, inheritance, constructor dispatch, `this`/`super`, array/string methods, enumeration, and object conversion. |
+| ActionScript objects | `gameswf_action.*`, `gameswf_string.cpp` | Properties and prototype accessors, class registration, object and array literals, inheritance, constructor dispatch, `this`/`super`, array/string methods, enumeration, and object conversion. |
 | VM state | `gameswf_action.*` | Tolerant stack underflow, timeline variables, caller register banks, and function register save/restore. |
 | Timers | `gameswf_timers.*`, `gameswf_impl.cpp` | Global timer registration, object-method callbacks, and millisecond intervals. |
 | Sprite lifetime and timelines | `gameswf_impl.*`, `gameswf_dlist.*` | Deferred removals, dead-clip access, construct/load ordering, label and numeric goto behavior, timeline state changes, and action-queue draining before execution. |
