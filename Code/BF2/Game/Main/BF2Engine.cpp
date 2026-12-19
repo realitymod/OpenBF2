@@ -257,18 +257,11 @@ void musicTraceSite(const char* site)
     if (armed < 0) armed = std::getenv("BF2_TRACE_MUSIC") ? 1 : 0;
     if (armed) { std::fprintf(stderr, "[MUSIC] event 0 from %s\n", site); std::fflush(stderr); }
 }
-// [CHOSEN, not recovered] Project Reality's supply HUD, every sixth tick: the replicated shared
+// [CHOSEN, not recovered] Project Reality's supply HUD, once per input sample: the replicated shared
 // storage of the crate in reach of the local soldier on foot, 0 for none.
 void updateSupplyHud()
 {
-    static unsigned int lastTick = 0;
     static int shownAmount = -1;
-    const unsigned int intervalTicks = 6;
-    const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
-    if (tick - lastTick < intervalTicks)
-        return;
-    lastTick = tick;
-
     int amount = 0;
     world::IPlayer* const local = world::playerManager->getLocalHumanPlayer();
     world::IObject* const soldier = local ? local->getDefaultVehicle() : 0;
@@ -314,16 +307,12 @@ void updateLagometer()
     hud::showPacketLoss(up, down);
 }
 
-// [CHOSEN, not recovered] Project Reality's bleed and pain HUD, once per tick: the local soldier's
-// hit points against its armour template's criticalDamage. A different soldier starts afresh.
+// [CHOSEN, not recovered] Project Reality's bleed and pain HUD, once per input sample: the local
+// soldier's hit points against its armour template's criticalDamage. A different soldier starts afresh.
 void updateBleedHud()
 {
-    static unsigned int lastTick = 0;
     static world::IObject* lastSoldier = 0;
     const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
-    if (tick == lastTick)
-        return;
-    lastTick = tick;
 
     world::IPlayer* const local = world::playerManager->getLocalHumanPlayer();
     world::IObject* const soldier = local ? local->getDefaultVehicle() : 0;
@@ -369,16 +358,11 @@ bool localVehicleHasCoax()
         && static_cast<const world::GenericFireArmTemplate*>(secondary->getTemplate())->m_isCoax;
 }
 
-// [CHOSEN, not recovered] Project Reality's weapon HUD, once per tick while in a vehicle: each
-// active weapon's damage (GenericFireArm::isDisabled) and delayToUse. On foot the colours stay as they are.
+// [CHOSEN, not recovered] Project Reality's weapon HUD, once per input sample while in a vehicle:
+// each active weapon's damage (GenericFireArm::isDisabled) and delayToUse. On foot the colours stay as
+// they are.
 void updateWeaponHud()
 {
-    static unsigned int lastTick = 0;
-    const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
-    if (tick == lastTick)
-        return;
-    lastTick = tick;
-
     world::IPlayerControlObject* const pco = localVehicleControlObject();
     if (!pco)
         return;
@@ -2328,10 +2312,7 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
     manager->update(renderTicks, renderDt);                                     // vslot +0x1C
 #if !DEDICATED
     hud::updateTimedHudVariables();                                             // [CHOSEN, not recovered]
-    updateSupplyHud();                                                          // [CHOSEN, not recovered]
     updateLagometer();                                                          // [CHOSEN, not recovered]
-    updateBleedHud();                                                           // [CHOSEN, not recovered]
-    updateWeaponHud();                                                          // [CHOSEN, not recovered]
 #endif
     if (renderTicks >= 1)
     {
@@ -2357,6 +2338,12 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
             // [CHOSEN, not recovered] PR's client (rhooks weaponInfoHandler.cpp) then applies the coax
             // toggle and the fire block after a weapon or fire-rate switch.
             hud::filterWeaponInput(sample, localVehicleHasCoax());
+            // [CHOSEN, not recovered] PR's client (rhooks playerHealthHudHandler.cpp,
+            // weaponInfoHandler.cpp) updates the bleed and weapon HUDs from the same input
+            // post-filter; the supply HUD follows them.
+            updateSupplyHud();
+            updateBleedHud();
+            updateWeaponHud();
 #endif
             demo->addPlayerInput(sample);                                       // > Demo::addPlayerInput
             if (game)
