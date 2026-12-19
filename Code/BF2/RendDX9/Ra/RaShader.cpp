@@ -1734,9 +1734,11 @@ bool RaShader::build()
             {
                 record.name = memberName;
 
-                // THE name IS passed AS THE handle.  See the note above the body.
+                // [CHOSEN, not recovered] Retail passes the name as the handle (see the note above
+                // the body). With D3DXFX_LARGEADDRESSAWARE names are not valid handles, so pass the
+                // handle just looked up, as PR's renddx9LAA does (RendDX9 0x1004C1D9).
                 ::renddx9abi::d3dxSlot< ::renddx9abi::D3dxGetParameterDescFn>(effect, 0x10)(
-                    effect, const_cast<char*>(memberName), &record.desc);
+                    effect, record.handle, &record.desc);
 
                 // The five probes, in the shipped order.  The index each one assigns is its block's
                 // slot inside the scope array; see RaShader.h.

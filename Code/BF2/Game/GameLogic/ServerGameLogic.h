@@ -272,6 +272,13 @@ protected:
     // through compiler-generated this adjustment.
 };
 
+class Player;
+
+// [CHOSEN, not recovered] Project Reality's spawn blocking (see Player::setSpawnBlock): sets or,
+// for reason 0, clears one category's reason, then sends the shown reason to the player's client
+// when it changed, as game-logic event GLPrSpawnBlock. The first call for a player always sends.
+void setPlayerSpawnBlock(Player* player, int category, int reason);
+
 } // namespace hfe
 } // namespace dice
 

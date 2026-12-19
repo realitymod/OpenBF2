@@ -152,7 +152,9 @@ void HudSquad::selectPlayer(int playerId)
 HudSquad::HudSquad(meme::System* system)
     : m_system(system), m_title(&s_emptyString), m_unassignedText(&s_emptyWideString),
       m_squadCountText(&s_emptyWideString), m_rowCount(0), m_localPlayerRow(0),
-      m_playerId(-1), m_visibleRows(21), m_sortByScore(false), m_squadId(0), m_team(2),
+      m_playerId(-1),
+      // [CHOSEN, not recovered] 22 rows, retail 21: PR's bindiff SquadListRows (PRBF2.exe 0x7912A8).
+      m_visibleRows(22), m_sortByScore(false), m_squadId(0), m_team(2),
       m_isSquadLeader(false), m_isCommander(false), m_showCommander(true),
       m_field09f(true), m_visible(false), m_inviteVisible(false), m_isInSquad(false),
       m_field0a8(0), m_field0ac(19), m_field0b0(2), m_field0b4(0),

@@ -42,7 +42,7 @@ public:
 
 private:
     void calcRecoil();
-    float getRecoil(float recoil);
+    float getRecoil(const float* samples);
 
     /* +0x5C */ int m_soldierRefCount;
     // Retail deliberately leaves the complete ten-entry history untouched in its constructor.
@@ -53,6 +53,9 @@ private:
     /* +0x90 */ float m_pitchRecoil;
     /* +0x94 */ float m_yawRecoil;
     /* +0x98 */ SoldierBasedRecoilCompTemplate* m_soldierTemplate;
+    // [CHOSEN, not recovered] Each shot's random sample, beside its tick in m_recoilTicks.
+    /* +0x9C */ float m_pitchSamples[10];
+    /* +0xC4 */ float m_yawSamples[10];
 };
 
 class SoldierBasedRecoilCompTemplate : public RecoilCompTemplate
@@ -123,8 +126,9 @@ private:
 };
 
 #if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(SoldierBasedRecoilComp) == 0x9C,
-              "SoldierBasedRecoilComp must match the shipped x86 layout");
+// [CHOSEN, not recovered] Retail allocates 0x9C; the per-shot samples add 20 floats.
+static_assert(sizeof(SoldierBasedRecoilComp) == 0x9C + 20 * sizeof(float),
+              "the shipped x86 layout plus the per-shot recoil samples");
 #endif
 #if defined(__i386__) && !defined(_MSC_VER)
 static_assert(sizeof(SoldierBasedRecoilCompTemplate) == 0x60,

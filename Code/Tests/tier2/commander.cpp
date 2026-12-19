@@ -139,11 +139,23 @@ void commanderSnapshot(int frame)
                 io::BitStream stream(buffer, sizeof(buffer));
                 net->getNetUpdate(stream, 0, 0x8000, 0);
                 unsigned int encodedMask=0, encodedLanded=0;
-                stream.readBits(&encodedMask,19);
+                stream.readBits(&encodedMask,20);
                 stream.readBits(&encodedLanded,1);
                 if (encodedMask != 0x8000 || encodedLanded != unsigned(crate->m_suppliesLanded)
-                    || stream.getBitPosition() != 20) wirePass=false;
+                    || stream.getBitPosition() != 21) wirePass=false;
                 if ((mask & 0x8000) && crate->m_suppliesLanded) landingEdge=true;
+
+                // [CHOSEN, not recovered] bit 19, Project Reality's supply amount
+                unsigned char supplyBuffer[16] = {};
+                io::BitStream supplyStream(supplyBuffer, sizeof(supplyBuffer));
+                net->getNetUpdate(supplyStream, 0, 0x80000, 0);
+                unsigned int supplyMask=0, supplyStorage=0;
+                supplyStream.readBits(&supplyMask,20);
+                supplyStream.readBits(&supplyStorage,16);
+                const float storage = crate->getSharedStorage();
+                const unsigned expected = storage <= 0.0f ? 0u : storage >= 65535.0f ? 65535u : unsigned(storage);
+                if (supplyMask != 0x80000 || supplyStorage != expected
+                    || supplyStream.getBitPosition() != 36) wirePass=false;
             }
             const Vec3 p = crate->getAbsolutePosition();
             const Mat4 m = crate->getAbsoluteTransformation();

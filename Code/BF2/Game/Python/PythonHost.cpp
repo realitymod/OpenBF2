@@ -1014,6 +1014,7 @@ PyObject* pmgr_p_set(PyObject*, PyObject*);
 PyObject* pmgr_p_getInput(PyObject*, PyObject*);            //   [CHOSEN, not recovered]
 PyObject* pmgr_p_setIgnoreCombatArea(PyObject*, PyObject*); //   [CHOSEN, not recovered]
 PyObject* pmgr_p_getLatency(PyObject*, PyObject*);          //   [CHOSEN, not recovered]
+PyObject* pmgr_p_setSpawnBlock(PyObject*, PyObject*);       //   [CHOSEN, not recovered]
 PyObject* pmgr_getScore(PyObject*, PyObject*);
 PyObject* pmgr_setScore(PyObject*, PyObject*);
 PyObject* pmgr_enableScoreEvents(PyObject*, PyObject*);
@@ -1531,6 +1532,37 @@ PyObject* pmgr_p_setIgnoreCombatArea(PyObject*, PyObject* args)
     }
 
     static_cast<Player*>(player)->setIgnoresCombatArea(ignore != 0);
+    Py_INCREF(Py_None);
+    return Py_None;
+}
+
+// [CHOSEN, not recovered] Project Reality's spawn blocking; not a retail host method.
+// host.pmgr_p_setSpawnBlock(playerId, category, reason): category 0 is the kit, 1 the spawn point;
+// a nonzero reason blocks a dead human player's spawn while the timer keeps counting, 0 clears the
+// category.
+// The client is told the shown reason (kit first) when it changes. Raises RuntimeError for an
+// unknown player or category.
+PyObject* pmgr_p_setSpawnBlock(PyObject*, PyObject* args)
+{
+    int playerId;
+    int category;
+    int reason;
+    if (py_arg<int>(args, 0, playerId) + py_arg<int>(args, 1, category) + py_arg<int>(args, 2, reason))
+        return 0;
+
+    world::IPlayer* const player = world::playerManager->getPlayerFromId(playerId);
+    if (!player)
+    {
+        PyErr_SetString(PyExc_RuntimeError, "no such player");
+        return 0;
+    }
+    if (category < 0 || category >= Player::SpawnBlockCategoryCount)
+    {
+        PyErr_SetString(PyExc_RuntimeError, "no such spawn block category");
+        return 0;
+    }
+
+    setPlayerSpawnBlock(static_cast<Player*>(player), category, reason);
     Py_INCREF(Py_None);
     return Py_None;
 }
@@ -2443,6 +2475,7 @@ PyMethodDef method_table[] =
     { "pmgr_p_getInput",             pmgr_p_getInput,                    METH_VARARGS, 0 },   // [CHOSEN, not recovered]
     { "pmgr_p_setIgnoreCombatArea",  pmgr_p_setIgnoreCombatArea,         METH_VARARGS, 0 },   // [CHOSEN, not recovered]
     { "pmgr_p_getLatency",           pmgr_p_getLatency,                  METH_VARARGS, 0 },   // [CHOSEN, not recovered]
+    { "pmgr_p_setSpawnBlock",        pmgr_p_setSpawnBlock,               METH_VARARGS, 0 },   // [CHOSEN, not recovered]
     { "pmgr_getScore",               pmgr_getScore,                      METH_VARARGS, 0 },
     { "pmgr_setScore",               pmgr_setScore,                      METH_VARARGS, 0 },
     { "pmgr_enableScoreEvents",      pmgr_enableScoreEvents,             METH_VARARGS, 0 },
@@ -2575,8 +2608,22 @@ bool PythonHost::initialize(bool minimal)
     // [CHOSEN, not recovered] Retail replaces sys.path, starting with 'pylib-2.3.4.zip'. The bundled
     // interpreter's own entries (its stdlib zip and lib-dynload, set before Py_Initialize by
     // External/python-embedded/dice_getpath.c) are kept in front of the content directories.
+    std::string overlay;
+#if !DEDICATED
+    // [CHOSEN, not recovered] The client runs inside an unmodified mod install whose
+    // python/bf2/__init__.py may replace sys.path with that install's own interpreter files.
+    // A python/ directory beside the executable comes first, so the client's own bf2 package
+    // can shadow it. An absent directory changes nothing.
+    std::string exeDir(Py_GetProgramFullPath());
+    for (std::string::size_type i = 0; i < exeDir.length(); ++i)
+        if (exeDir[i] == '\\')
+            exeDir[i] = '/';
+    const std::string::size_type slash = exeDir.rfind('/');
+    if (slash != std::string::npos)
+        overlay = "'" + exeDir.substr(0, slash) + "/python' , ";
+#endif
     const std::string script =
-        std::string("import sys\nsys.path = sys.path + [ '") + "python" + "' , "
+        std::string("import sys\nsys.path = sys.path + [ ") + overlay + "'python' , "
         + extra + "'mods/bf2/python' , 'admin' ]";
     PyRun_SimpleString(const_cast<char*>(script.c_str()));
 

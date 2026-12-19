@@ -230,6 +230,15 @@ public:
 
     // Exact non-interface helpers used by the firearm's own primary surface.
     IPlayer* getPlayerByForce() const;
+
+    // [CHOSEN, not recovered] Project Reality's damaged weapon: while disabled the weapon reports
+    // heat (getHasHeat), so it cannot fire, until a script enables it again. A template with
+    // cannotBeDisabled ignores the call. The server sends the state to the owner in the heat byte.
+    void setDisabled(bool disabled);
+    bool isDisabled() const;
+    // [CHOSEN, not recovered] For Project Reality's weapon HUD: the share of the template's
+    // delayToUse still to run since the weapon was last enabled, 0 when it is ready or has no delay.
+    float getDelayToUseLeft() const;
     int getWeaponClass() const;
     IObjectTemplate* getSecondaryProjectileTemplate() const;
 
@@ -310,6 +319,7 @@ private:
     /* +0x20C */ int   m_enableTick;               // enableItem stamps WorldPref::getTickCount()
     /* +0x210 */ bool  m_byte210;                  // zipline placement HUD latch; doFire raises,
                                                    // handleUpdate clears after alt-fire ends
+    bool m_disabled;                               // [CHOSEN, not recovered] setDisabled
 };
 
 } // namespace world

@@ -431,6 +431,10 @@ void Effect::snapshotParameters()
          node = vc71::mapNext(m_parameters, node))
     {
         ShaderParameter* parameter = static_cast<ShaderParameter*>(vc71::mapNodeValueRef(node));
+        // [CHOSEN, not recovered] A null handle crashes D3DX under LAA; skip it. PR's renddx9LAA
+        // (RendDX9 0x1001E748) means to, but its jump lands past the test.
+        if (!parameter->getD3DXParam())
+            continue;
         D3dxParameterDescView desc;
         ::renddx9abi::d3dxSlot< ::renddx9abi::D3dxGetParameterDescFn>(m_d3dxEffect, 0x10)(
             m_d3dxEffect, parameter->getD3DXParam(), &desc);
@@ -547,6 +551,9 @@ void Effect::flushPendingValues()
         {
             ShaderParameter* parameter = static_cast<ShaderParameter*>(vc71::mapNodeValueRef(parameterNode));
             PendingParameterValue& value = pendingParameterValue(node);
+            // [CHOSEN, not recovered] Skip a null handle, which crashes D3DX under LAA (PR's
+            // renddx9LAA, RendDX9 0x1001E4FA).
+            if (parameter->getD3DXParam())
             ::renddx9abi::d3dxSlot< ::renddx9abi::D3dxSetValueFn>(m_d3dxEffect, 0x50)(
                 m_d3dxEffect, parameter->getD3DXParam(), value.data, value.bytes);
         }
@@ -1243,7 +1250,7 @@ static void* compileEffectFromFileWithErrors(const char* rawPath, void** errorsO
 
     void*        device = renderDevice();
     void*        include = shaderManagerInclude(g_shaderManager);
-    unsigned long flags = shaderManagerEffectFlags(g_shaderManager);
+    unsigned long flags = shaderManagerEffectFlags(g_shaderManager) | kD3dxFxLargeAddressAware;
 
 #if defined(BF2_IMAGE_EDITOR) && BF2_IMAGE_EDITOR
     if (device && needsLightmapGenerationInclude(path, reinterpret_cast<const char*>(file.data), file.size))

@@ -26,6 +26,7 @@
 #include "../../Objects/IObject.h"
 #include "../../Objects/IPlayer.h"
 #include "../../Objects/IWeaponObject.h"
+#include "../../Objects/Weapons/GenericFireArm.h"   // weapon.setDisabled
 #include "../../Objects/IObjectTemplateComponent.h"
 #include "../../Objects/Weapons/DeviationComponents/SoldierDeviationComp.h"   // weapon deviation methods
 #include "../../Objects/Weapons/AmmoComponents/AmmoComp.h"                 // weapon ammo methods
@@ -314,6 +315,7 @@ PyObject* object_soldier_getOnGround(PyObject*, PyObject*);        // [CHOSEN, n
 PyObject* object_supply_getSupplyAmmo(PyObject*, PyObject*);       // [CHOSEN, not recovered]
 PyObject* object_supply_setSupplyAmmo(PyObject*, PyObject*);       // [CHOSEN, not recovered]
 PyObject* object_weapon_setHeat(PyObject*, PyObject*);             // [CHOSEN, not recovered]
+PyObject* object_weapon_setDisabled(PyObject*, PyObject*);         // [CHOSEN, not recovered]
 PyObject* object_weapon_getTargetObject(PyObject*, PyObject*);     // [CHOSEN, not recovered]
 PyObject* object_weapon_getDeviationPenalties(PyObject*, PyObject*);   // [CHOSEN, not recovered]
 PyObject* object_weapon_setDeviationPenalties(PyObject*, PyObject*);   // [CHOSEN, not recovered]
@@ -371,6 +373,7 @@ PyMethodDef meth_supply_setSupplyAmmo
                                     = { "setSupplyAmmo",      object_supply_setSupplyAmmo,
                                                                                          METH_VARARGS, 0 };
 PyMethodDef meth_weapon_setHeat     = { "setHeat",            object_weapon_setHeat,     METH_VARARGS, 0 };
+PyMethodDef meth_weapon_setDisabled = { "setDisabled",        object_weapon_setDisabled, METH_VARARGS, 0 };
 PyMethodDef meth_weapon_getTargetObject
                                     = { "getTargetObject",    object_weapon_getTargetObject,
                                                                                          METH_VARARGS, 0 };
@@ -516,6 +519,7 @@ bool addObjectMethods(PyObject* instance, world::IObject* obj)
     if (o->queryInterface(world::IID_IWeaponObject))
     {
         addSingleMethod(instance, &meth_weapon_setHeat);
+        addSingleMethod(instance, &meth_weapon_setDisabled);
         addSingleMethod(instance, &meth_weapon_getTargetObject);
         addSingleMethod(instance, &meth_weapon_getDeviationPenalties);
         addSingleMethod(instance, &meth_weapon_setDeviationPenalties);
@@ -742,6 +746,23 @@ PyObject* object_weapon_setHeat(PyObject*, PyObject* args)
 
     static_cast<world::IWeaponObject*>(obj->queryInterface(world::IID_IWeaponObject))
         ->setHeat(static_cast<float>(heat));
+    Py_INCREF(Py_None);
+    return Py_None;
+}
+
+// [CHOSEN, not recovered] weapon.setDisabled(disabled): disables or re-enables the weapon, as vehicle
+// damage does; a disabled weapon cannot fire. Weapons whose template sets cannotBeDisabled ignore it.
+PyObject* object_weapon_setDisabled(PyObject*, PyObject* args)
+{
+    world::IObject* obj = 0;
+    int disabled = 0;
+    int e0 = py_argo(args, 0, obj);
+    int e1 = py_arg<int>(args, 1, disabled);
+    if (e0 + e1)
+        return 0;
+
+    static_cast<world::GenericFireArm*>(static_cast<world::IWeaponObject*>(
+        obj->queryInterface(world::IID_IWeaponObject)))->setDisabled(disabled != 0);
     Py_INCREF(Py_None);
     return Py_None;
 }

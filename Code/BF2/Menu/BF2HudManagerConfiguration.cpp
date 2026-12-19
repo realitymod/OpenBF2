@@ -3,6 +3,8 @@
 #if !DEDICATED
 #include "Ref2System.h"
 #include "HudInformationAdapter.h"
+#include "../Game/HudInformationLayer.h"
+#include "../Game/Main/BF2ClientSeams.h"
 #include "HudRadio.h"
 
 namespace dice { namespace hfe { namespace hud {
@@ -148,7 +150,10 @@ bool BF2HudManager::unknown1E8()
 }
 bool BF2HudManager::isCommanderShown() // 74FDD0, no adapter null guard
 {
-    return m_field104->getBool("CommanderShow");
+    // [CHOSEN, not recovered] Retail looks the variable up by name through the adapter on every
+    // call (several times a frame). PR's bindiff performance_changes (PRBF2.exe 0x74FDD0) reads
+    // the layer's byte directly; the value is the same one setBool("CommanderShow") writes.
+    return static_cast<HudInformationLayer*>(g_hudInformationLayer)->getCommanderShow();
 }
 bool BF2HudManager::wasCommanderMode()
 {

@@ -1326,6 +1326,8 @@ cl %FLAGS0% "%~dp0..\BF2\Menu\ClientConsoleModules.cpp"
 if errorlevel 1 set /a RC+=1
 cl %FLAGS0% "%~dp0..\BF2\Menu\HudConsoleBindings.cpp"
 if errorlevel 1 set /a RC+=1
+cl %FLAGS0% "%~dp0..\BF2\Menu\PrHudVariables.cpp"
+if errorlevel 1 set /a RC+=1
 cl %FLAGS0% "%~dp0..\BF2\Menu\ProfileConsoleBindings.cpp"
 if errorlevel 1 set /a RC+=1
 cl %FLAGS0% "%~dp0..\BF2\Menu\ClientUiFrontiers.cpp"
@@ -1478,6 +1480,7 @@ if errorlevel 1 set /a RC+=1
 cl %FLAGS0% "%~dp0..\BF2\Menu\Bf2ObjectSelectionNode.cpp"
 if errorlevel 1 set /a RC+=1
 cl %FLAGS0% "%~dp0..\BF2\Menu\Bf2HoverNode.cpp"
+cl %FLAGS0% "%~dp0..\BF2\Menu\Bf2TileNode.cpp"
 cl %FLAGS0% "%~dp0..\BF2\Menu\Bf2ButtonNode.cpp"
 cl %FLAGS0% "%~dp0..\BF2\Menu\Bf2NewListBoxNode.cpp"
 cl %FLAGS0% "%~dp0..\BF2\Menu\Bf2EditNode.cpp"

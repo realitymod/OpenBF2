@@ -30,6 +30,49 @@ namespace world {
 // The supply-drop manager is a real class now - Game/Objects/Game/SupplyDropManager.h. Its TU-level
 // initializer publishes world::supplyDropManager (ds:0x8AADAAC) before these landing arms run.
 
+namespace {
+std::set<SupplyObject*> s_liveSupplyObjects;   // [CHOSEN, not recovered] see getLiveSupplyObjects
+}
+
+const std::set<SupplyObject*>& SupplyObject::getLiveSupplyObjects()
+{
+    return s_liveSupplyObjects;
+}
+
+SupplyObject* SupplyObject::findSupplyInReach(IObject* soldier)
+{
+    const float reachAhead = 1.3f;
+    const float maxDistanceSquared = 3.0f;
+
+    const Mat4& transform = soldier->getAbsoluteTransformation();
+    const float forwardLength = std::sqrt(transform.m[8] * transform.m[8]
+                                          + transform.m[10] * transform.m[10]);
+    const float ahead = forwardLength > 0.0f ? reachAhead / forwardLength : 0.0f;
+    const Vec3& position = soldier->getAbsolutePosition();
+    const float reachX = position.x + transform.m[8] * ahead;
+    const float reachZ = position.z + transform.m[10] * ahead;
+
+    float nearestDistanceSquared = maxDistanceSquared;
+    SupplyObject* nearest = 0;
+    for (std::set<SupplyObject*>::const_iterator it = s_liveSupplyObjects.begin();
+         it != s_liveSupplyObjects.end(); ++it)
+    {
+        if (!(*it)->getNetworkable())
+            continue;
+        const Vec3& crate = (*it)->getAbsolutePosition();
+        const float dx = crate.x - reachX;
+        const float dy = crate.y - position.y;
+        const float dz = crate.z - reachZ;
+        const float distanceSquared = dx * dx + dy * dy + dz * dz;
+        if (distanceSquared < nearestDistanceSquared)
+        {
+            nearestDistanceSquared = distanceSquared;
+            nearest = *it;
+        }
+    }
+    return nearest;
+}
+
 // Initializes team and landing state. Only servers seed supply gauges and enable update ticks.
 SupplyObject::SupplyObject(const SupplyObjectTemplate* objectTemplate)
     : Bundle(objectTemplate)
@@ -45,10 +88,18 @@ SupplyObject::SupplyObject(const SupplyObjectTemplate* objectTemplate)
         m_sharedStorage = m_template->sharedStorageSize;  // +0x14C <- template +0x1A0
         Object::updateFlags(0x800, 0);
     }
+    else
+    {
+        // [CHOSEN, not recovered] Empty until the networkable replicates it, for the supply HUD.
+        m_sharedStorage = 0.0f;
+    }
 }
 
 // /0x81BDF30/0x81BDF60 - vptr restores + Bundle::~Bundle only. Nothing of its own dies.
-SupplyObject::~SupplyObject() {}
+SupplyObject::~SupplyObject()
+{
+    s_liveSupplyObjects.erase(this);             // [CHOSEN, not recovered]
+}
 
 // init - 0x81BDFA0, 66 B. Bundle::init, then the heartbeat is armed: message 29 to self in 1.0 s.
 // handleMessage answers 29 with update(0.2f) and RE-arms at 0.2 s - so a live crate ticks at 5 Hz
@@ -60,6 +111,7 @@ void SupplyObject::init()
 {
     Bundle::init();
     objectManager->postMessage(this, static_cast<TemplateMessage>(29), 1.0f);
+    s_liveSupplyObjects.insert(this);            // [CHOSEN, not recovered]
 }
 
 // straight through. Bundle does not override disableCachedObject, so this is the
@@ -67,6 +119,7 @@ void SupplyObject::init()
 void SupplyObject::disableCachedObject()
 {
     SimpleObject::disableCachedObject();
+    s_liveSupplyObjects.erase(this);             // [CHOSEN, not recovered]
 }
 
 // . Reset the gauges, wake the bundle, re-arm the heartbeat - the cached-object
@@ -76,12 +129,14 @@ void SupplyObject::enableCachedObject()
     reset();
     Bundle::enableCachedObject();
     objectManager->postMessage(this, static_cast<TemplateMessage>(29), 1.0f);
+    s_liveSupplyObjects.insert(this);            // [CHOSEN, not recovered]
 }
 
 // Cancels queued heartbeat messages before base destruction.
 void SupplyObject::destroy(bool force)
 {
     objectManager->removeAllMessagesTo(this);
+    s_liveSupplyObjects.erase(this);             // [CHOSEN, not recovered]
     SimpleObject::destroy(force);
 }
 

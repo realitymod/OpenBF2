@@ -284,6 +284,14 @@ public:
     vc71::vector_layout* visiblePatches()  { return &visible; }
     vc71::vector_layout* gatheredPatches() { return &gathered; }
 
+    // Sets the LOD distance per unit of zoom (+0x18) when it lies in [param14, 1000], and then
+    // dirties the terrain's lighting constants; other values are ignored. The terrain-quality arm
+    // of the video options apply passes 64, 80 or 100. Read from PR's 1.50 RendDX9 at 0x100E35C0.
+    void setLodDistance(int distance);
+    // [CHOSEN, not recovered] PR's launcher (PatchTerrainLods) rewrites setLodDistance to store a
+    // fixed distance without the range check; this is that store. See VideoOptions.cpp.
+    void forceLodDistance(int distance);
+
     // the per-frame bodies
     void update();                                                   // 0x100E7080  slot +0x28 of Terrain calls it: LOD distance, the walk, the crack fixup
     void walkRoot(TerrainCullerNode* node);                          // 0x100E6D50  the root's sphere/corner tests, then the mode dispatch

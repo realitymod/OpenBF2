@@ -132,6 +132,7 @@ GenericFireArm::GenericFireArm(const GenericFireArmTemplate* objectTemplate)
     , m_byte208(false)
     , m_enableTick(0)
     , m_byte210(false)
+    , m_disabled(false)
 {
     // m_fireButtons[3] default-construct here - the ELF runs FireButtonState::FireButtonState()
     // exactly three times over +0x1F8/+0x1FC/+0x200. m_projectiles and m_player likewise.
@@ -956,6 +957,26 @@ float GenericFireArm::getHeat() const
             return static_cast<GenericFireArm*>(primary)->getHeat();
     }
     return 0.0f;
+}
+
+void GenericFireArm::setDisabled(bool disabled)
+{
+    if (!m_template->m_cannotBeDisabled)
+        m_disabled = disabled;
+}
+
+bool GenericFireArm::isDisabled() const
+{
+    return m_disabled;
+}
+
+float GenericFireArm::getDelayToUseLeft() const
+{
+    const int ticksLeft = m_deployDoneTick - static_cast<int>(WorldPref::getTickCount());
+    const int delayTicks = m_template->m_delayToUseTimes30;
+    if (ticksLeft <= 0 || delayTicks <= 0)
+        return 0.0f;
+    return static_cast<float>(ticksLeft) / static_cast<float>(delayTicks);
 }
 
 // . Notifies the old owner component only when the player actually changes.
@@ -2010,7 +2031,8 @@ bool GenericFireArm::isFiring() const
 }
 
 bool GenericFireArm::isReadyToUseFire() { return !busy(false); }
-bool GenericFireArm::getHasHeat() const  { return getHeat() >= 1.0f; }
+// [CHOSEN, not recovered] A disabled weapon also counts as hot; retail tests the heat only.
+bool GenericFireArm::getHasHeat() const  { return m_disabled || getHeat() >= 1.0f; }
 bool GenericFireArm::getUsesHeat() const { return m_template->m_heatAddWhenFire > 0.0f; }
 bool GenericFireArm::getShowHudIcon() const { return m_showHudIcon; }
 

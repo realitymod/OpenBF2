@@ -461,6 +461,19 @@ private:
 // Sets geometry FOV recursively; once excludes sibling traversal.
 void hackSetFov(IObject* object, float fov, bool once);
 
+// [CHOSEN, not recovered] Project Reality's proneOnlyReload rule for a player's input, applied by the
+// server before simulating it and by the client to each new local input sample. A reload of such
+// a weapon is dropped unless the soldier is prone, and while it reloads the soldier cannot leave
+// prone (prone, crouch and jump are dropped). Any input past the action deadzone counts. Bots are
+// not filtered. Returns which input it dropped.
+enum ProneOnlyReloadResult
+{
+    ProneOnlyReloadAllowed,
+    ProneOnlyReloadBlockedReload,
+    ProneOnlyReloadBlockedStand
+};
+ProneOnlyReloadResult applyProneOnlyReload(IPlayer* player, io::PlayerInput& input);
+
 } // namespace world
 } // namespace hfe
 } // namespace dice

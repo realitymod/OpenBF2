@@ -1414,14 +1414,16 @@ void Bf2MenuMapNode::clearOverheadCamera()
     if (player) player->setCommanderCamOverhead(false);               // PE +C4 = ELF +C8
 }
 
-// 7782F5, the tail modes 17 and 18 share. 0.9f on both map alphas, the satellite
+// 7782F5, the tail modes 17 and 18 share. Both map alphas (0.9 in retail), the satellite
 // state cleared, the scan sound stopped and ECHud 76 posted.
 void Bf2MenuMapNode::applySquadViewTail(int mode)
 {
     m_satelliteScanY = 0.0f; m_satelliteScanX = 0.0f;
     m_fielda8c = 0;
     m_satelliteActive = false;
-    m_field700 = 0.9f; m_field718 = 0.9f;
+    // [CHOSEN, not recovered] Retail draws the squad and squad-create screens' map at 0.9 opacity;
+    // PR's shipped OpaqueMap (PRBF2.exe 0x7782F5) makes it opaque like every other map view.
+    m_field700 = 1.0f; m_field718 = 1.0f;
     m_field704 = 1.0f;
     m_field708[1] = 0.0f;
     stopSatelliteScanSound();                       // A23DC0 +34, in both the 17 and the 18 arm
@@ -2098,7 +2100,9 @@ void Bf2MenuMapNode::paintSelf(System* system, const NodeState* state,
             && m_fieldb70 && m_field93c[2])
         drawCombatAreaTexture(m_field93c[2], &m_fieldb5c, bounds, system, context);
 
-    drawMapBorder(&m_fieldb5c, bounds, system, context);
+    // [CHOSEN, not recovered] No grey frame around the full-size map: PR's bindiff NoMapBorder
+    // (PRBF2.exe 0x774CF8, 0x774D61, 0x774DD0, 0x774DF6) collapses the four 4-unit border quads to
+    // zero width. drawMapBorder stays as recovered.
     clearMapIcons();
 
     if (m_field708[2] > 0.01f && isMapFilterEnabled(4)

@@ -39,6 +39,7 @@ EventManager* eventManager = nullptr;
 IGameLogic* gameLogic = nullptr;
 IGame* game = nullptr;
 IBase* squadManager = nullptr;
+IBase* g_hudInformationLayer = nullptr;
 hud::BF2HudManager* hudManager = nullptr;
 IBfSound* g_bfSound = nullptr;
 namespace world {
@@ -208,8 +209,8 @@ int main() {
     reset();players.local=nullptr;
     check(hud->sendSayAll()&&players.queries==2&&!g1.sends,"nonempty input with no player stops after second query");
     reset();first.alive=false;third.team=7;players.replies={&first,&second,&third};
-    check(hud->sendSayAll()&&g1.text=="DEAD hello"&&g1.channel==TCGlobal,
-          "all-chat localizes dead prefix before actual string conversion/send");
+    check(hud->sendSayAll()&&g1.text=="hello"&&g1.channel==TCGlobal,
+          "all-chat from a dead player has no dead prefix");
     check(players.queries==3&&hud->echoPlayer==&third&&hud->echoTeam==7&&hud->echoes==1,
           "all-chat echo rereads local player after false say result");
     reset();first.alive=false;second.team=5;players.replies={&first,&second};

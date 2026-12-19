@@ -4,10 +4,12 @@
 #if !DEDICATED
 #include "HudKitSelection.h"
 #include "HudQuestionManager.h"
+#include "PrHudVariables.h"
 #include "../Core/Debug.h"
 #include "../Core/Ids.h"
 #include "../Core/StringUtil.h"
 #include "../Game/HudInformationLayer.h"
+#include "../Game/PrGameLogicEvents.h"
 #include "../Game/IGame.h"
 #include "../Game/IGameLogic.h"
 #include "../Game/Main/BF2ClientSeams.h"
@@ -36,6 +38,7 @@ template<class T> T eventValue(const void* data, unsigned offset = 0)
     return value;
 }
 const char* const hudSource = "C:\\dice\\Projects\\BF2Branches\\Patch_1_50\\Code\\BF2\\Menu\\BF2HudManager.cpp";
+
 }
 
 void BF2HudManager::handleGameLogicEvent(unsigned int id, EventNode*, void* data)
@@ -219,7 +222,22 @@ void BF2HudManager::handleGameLogicEvent(unsigned int id, EventNode*, void* data
         m_field2ec = victim->getId();
         return;
     }
-    case 9: case 10: case 11: case 12: {
+    // [CHOSEN, not recovered] PRBF2.exe replaces the whole Replenish case (0x755055) because PR's
+    // server scripts send their own encodings on event 10 (black screen 0x103, sounds 0x104/0x105,
+    // ...), on which retail's switch would assert. None is decoded yet; they are ignored.
+    // [RETIRE-WHEN: pr-event10] once T8.5 gives each of them its own event id.
+    case 10:
+        return;
+    case GLPrSpawnBlock:                                          // [CHOSEN, not recovered]
+        showSpawnBlock(eventValue<int>(data));
+        return;
+    case GLPrBlackScreen:                                         // [CHOSEN, not recovered]
+        showBlackScreen(eventValue<int>(data));
+        return;
+    case GLPrAssetSquadState:                                     // [CHOSEN, not recovered]
+        showAssetSquadState(eventValue<int>(data));
+        return;
+    case 9: case 11: case 12: {
         IPlayer* local = playerManager->getLocalHumanPlayer();
         if (!local || (id != 11 && local->getIsCommander())) return;
         const int subtype = eventValue<int>(data);

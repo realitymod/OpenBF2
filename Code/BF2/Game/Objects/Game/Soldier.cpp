@@ -2628,13 +2628,16 @@ bool Soldier::pickupKit(IPlayer* player, IObject* kit)
     if (void* const aiObject = object_detail::LayoutAccess::aiObject(this))   // +0x34
         eventManager->postEvent(static_cast<EventCategory>(3), 5, aiObject, 0.0f);   // +0x14
 
-    // Bind this soldier's collision skeleton to the kit's geometry, then slot +0x7C with 0.
-    // unreachable in this build - the kit's Object +0x38 is null everywhere (see the ghost hooks).
+    // Bind this soldier's collision skeleton to the kit's geometry, then set its LOD (PE slot +0x78,
+    // SkinnedMesh::setLodIndex). Only the client has kit geometry.
     if (void* const geometry = object_detail::LayoutAccess::geometry(m_kit))  // +0x38
     {
         geometrySetBoneTransforms(geometry, m_collisionSkeleton->m_transforms,
                                   m_collisionSkeleton->m_boneCount);          // slot +0x58
-        geometrySlot7C(geometry, 0);                                          // slot +0x7C
+        // [CHOSEN, not recovered] Retail passes 0, which locks the kit at LOD 0 and stops it
+        // switching LODs; PR's bindiff SoldierKitLodSwitching (PRBF2.exe 0x5A9BD0) passes -1, so
+        // kits switch LODs with distance like soldier meshes.
+        geometrySlot7C(geometry, -1);                                         // PE slot +0x78
     }
     m_kit->setGeomIndex(-1);                                    // -1 = the template default
     return true;
@@ -2949,8 +2952,13 @@ void Soldier::stopManDownEffect()
     if (!isDedicated())
     {
         INametagManager* const nametags = SingletonServer::m_iNametagManager; // ds:9A5970
-        if (nametags)
-            nametags->addTouchItem(getOccupingPlayer());                      // PE +0x30
+        // [CHOSEN, not recovered] Retail passes the occupant unchecked, and addTouchItem
+        // dereferences it. A downed body whose player respawned elsewhere or left has none, so
+        // reviving it crashed every client at once. PR's bindiff RandomMassCtd (PRBF2.exe
+        // 0x5A5DFC) skips the refresh for every revive; only the empty body is skipped here.
+        IPlayer* const occupant = getOccupingPlayer();
+        if (nametags && occupant)
+            nametags->addTouchItem(occupant);                                 // PE +0x30
     }
 }
 
@@ -3722,6 +3730,44 @@ void Soldier::updateCameraTransformation()
     cameraObject->setRelativeTransformation(out);            // slot 59
 }
 
+
+ProneOnlyReloadResult applyProneOnlyReload(IPlayer* player, io::PlayerInput& input)
+{
+    // An input counts once it is past the action deadzone, analogue values included.
+    float* const in = input.inputs;
+    const bool reload = deadzoneAction(in[io::PIReload]) != 0.0f;
+    const bool poseChange = deadzoneAction(in[io::PILie]) != 0.0f
+                         || deadzoneAction(in[io::PICrouch]) != 0.0f
+                         || deadzoneAction(in[io::PIAction]) != 0.0f;
+    if (!reload && !poseChange)
+        return ProneOnlyReloadAllowed;
+
+    IObject* const vehicle = player->getVehicle();
+    if (!vehicle || vehicle->getTemplate()->getClassID() != CID_SoldierTemplate)
+        return ProneOnlyReloadAllowed;
+    Soldier* const soldier = static_cast<Soldier*>(vehicle);
+
+    IObject* const weapon = soldier->getActiveWeapon(0);
+    if (!weapon || weapon->getTemplate()->getClassID() != CID_GenericFireArmTemplate)
+        return ProneOnlyReloadAllowed;
+    if (!static_cast<const GenericFireArmTemplate*>(weapon->getTemplate())->m_proneOnlyReload)
+        return ProneOnlyReloadAllowed;
+
+    const bool prone = soldier->getPose() == SoldierPose_Prone;
+    if (reload)
+    {
+        if (prone)
+            return ProneOnlyReloadAllowed;
+        in[io::PIReload] = 0.0f;
+        return ProneOnlyReloadBlockedReload;
+    }
+    if (!prone || static_cast<GenericFireArm*>(weapon)->getReloadState() == 0)
+        return ProneOnlyReloadAllowed;
+    in[io::PILie] = 0.0f;
+    in[io::PICrouch] = 0.0f;
+    in[io::PIAction] = 0.0f;
+    return ProneOnlyReloadBlockedStand;
+}
 
 // Processes a copy of input for look, movement, stance and firing without modifying the caller's input.
 // Skips destroyed soldiers. Active movement paths require camera, armor and physics components.

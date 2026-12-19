@@ -21,6 +21,7 @@
                                                                         // getWeaponVehicle
 #include "../Objects/IObject.h"             // queryInterface + the +0x28 parent link
 #include "../Objects/IWeaponObject.h"       // typed firearm state reads
+#include "../Objects/Weapons/GenericFireArm.h" // [CHOSEN, not recovered] the disabled-weapon heat code
 #include "../Objects/Projectiles/GenericProjectile.h" // typed mine-warning component reads
 #include "../Objects/PlayerControlObjectTemplate.h" // hasGasCloudImmunity's template byte
 #include "../../IO/BitStream.h"             // getStateSync's wire
@@ -262,6 +263,8 @@ Player::Player(int index, world::CPersistentExplosionEffectManager* explosionEff
     , m_byte331(false)
     , m_explosionEffects(explosionEffects)
     , m_ignoresCombatArea(false)
+    , m_spawnBlocks()
+    , m_sentSpawnBlockReason(-1)
 {
     // Retail installs PlayerNetworkable's vtable on the networkable subobject here; this model
     // uses Player's overrides. Initialize the weapon arrays and input state separately.
@@ -1572,6 +1575,41 @@ float Player::getTimeToSpawn() const
     const float seconds = static_cast<float>(ticks) / 30.0f;
 #endif
     return seconds < 0.0f ? 0.0f : seconds;
+}
+
+void Player::setSpawnBlock(int category, int reason)
+{
+    if (category < 0 || category >= SpawnBlockCategoryCount)
+        return;
+    if (reason != 0 && (m_isAI || m_isAlive))
+        return;
+    m_spawnBlocks[category] = reason;
+}
+
+void Player::clearSpawnBlocks()
+{
+    for (int i = 0; i < SpawnBlockCategoryCount; ++i)
+        m_spawnBlocks[i] = 0;
+}
+
+bool Player::isSpawnBlocked() const
+{
+    return m_spawnBlocks[SpawnBlockKit] != 0 || m_spawnBlocks[SpawnBlockSpawnPoint] != 0;
+}
+
+int Player::getSpawnBlockReason() const
+{
+    return m_spawnBlocks[SpawnBlockKit] != 0 ? m_spawnBlocks[SpawnBlockKit]
+                                             : m_spawnBlocks[SpawnBlockSpawnPoint];
+}
+
+bool Player::markSpawnBlockReasonSent()
+{
+    const int reason = getSpawnBlockReason();
+    if (reason == m_sentSpawnBlockReason)
+        return false;
+    m_sentSpawnBlockReason = reason;
+    return true;
 }
 
 // Return the vehicle weak target. If its cached/dead flag is set, release the weak block,
@@ -3028,6 +3066,13 @@ void Player::updateFiringState(unsigned int slotMask, world::IObject* object)
     }
 }
 
+namespace {
+// [CHOSEN, not recovered] Project Reality's disabled weapon in the owner's heat byte. Retail sends
+// min(heat, 6) / 6 * 255, so its top code also means "6 or more". Here natural heat stops at 254 and
+// 255 means GenericFireArm::isDisabled. A retail client decodes 255 as 6.0, a locked hot weapon.
+const unsigned int kDisabledHeatCode = 255;
+}
+
 // Write control state to a non-null stream, consuming hit/shake repeat counters.
 // Weapon state is included only when object is supplied. Health reads the default
 // vehicle weak target directly. Returns true; preserve the ranged field widths.
@@ -3240,6 +3285,10 @@ bool Player::getStateSync(io::BitStream* stream, world::IObject* object)
                         if (scaled > 1.0)
                             scaled = 1.0;
                         unsigned int quantised = static_cast<unsigned int>(scaled * 255.0);
+                        if (quantised >= kDisabledHeatCode)
+                            quantised = kDisabledHeatCode - 1;
+                        if (static_cast<world::GenericFireArm*>(w)->isDisabled())
+                            quantised = kDisabledHeatCode;
                         stream->writeBits(&quantised, 8);
                     }
                 }
@@ -3440,6 +3489,8 @@ bool Player::setStateSync(io::BitStream* stream, world::IObject* object, double 
                         stream->readBits(&value, 8);
                         m_weaponHeat[slot] = static_cast<float>(
                             static_cast<double>(value) / 255.0 * 6.0);
+                        static_cast<world::GenericFireArm*>(weapon)->setDisabled(
+                            value == kDisabledHeatCode);
                     }
                     else
                     {

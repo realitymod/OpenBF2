@@ -55,6 +55,16 @@
 #include "../../Scene/Object/PlayerManager.h" // the real PlayerManager - replaces the local shim
 #include "../Objects/IPlayer.h"              // per-player handleFrameUpdate loop
 #include "../Objects/ICameraObject.h"       // mainLoop's held camera: getCamera / setInterpolatedMode
+#include "../Objects/Game/Soldier.h"        // [CHOSEN, not recovered] applyProneOnlyReload
+#include "../../Menu/PrHudVariables.h"      // [CHOSEN, not recovered] showHudVariableFor
+#include "../Objects/Game/SupplyObject.h"   // [CHOSEN, not recovered] updateSupplyHud
+#include "../../IO/Network/ProtocolLayer/NetServer.h"   // [CHOSEN, not recovered] updateLagometer
+#include "../Objects/GameLogicComp/ArmorGLComp.h"           // [CHOSEN, not recovered] updateBleedHud
+#include "../Objects/GameLogicComp/ArmorGLCompTemplate.h"   // [CHOSEN, not recovered] updateBleedHud
+#include "../Objects/ObjectLayoutAccess.h"                  // [CHOSEN, not recovered] updateBleedHud
+#include "../Objects/GenericFireArmTemplate.h"               // [CHOSEN, not recovered] coax + weapon HUD
+#include "../Objects/Weapons/GenericFireArm.h"               // [CHOSEN, not recovered] coax + weapon HUD
+#include "../../Scene/Object/ObjectTypes/Game/IPlayerControlObject.h"   // [CHOSEN, not recovered] same
 
 #include <list>
 #include <string>
@@ -247,6 +257,120 @@ void musicTraceSite(const char* site)
     if (armed < 0) armed = std::getenv("BF2_TRACE_MUSIC") ? 1 : 0;
     if (armed) { std::fprintf(stderr, "[MUSIC] event 0 from %s\n", site); std::fflush(stderr); }
 }
+// [CHOSEN, not recovered] Project Reality's supply HUD, once per input sample: the replicated shared
+// storage of the crate in reach of the local soldier on foot, 0 for none.
+void updateSupplyHud()
+{
+    static int shownAmount = -1;
+    int amount = 0;
+    world::IPlayer* const local = world::playerManager->getLocalHumanPlayer();
+    world::IObject* const soldier = local ? local->getDefaultVehicle() : 0;
+    if (soldier && local->getVehicle() == soldier)
+    {
+        if (world::SupplyObject* const supply = world::SupplyObject::findSupplyInReach(soldier))
+        {
+            const float storage = supply->getSharedStorage();
+            amount = storage > 0.0f ? static_cast<int>(storage) : 0;
+        }
+    }
+    if (amount == shownAmount)
+        return;
+    shownAmount = amount;
+    hud::showSupplyAmount(amount);
+}
+
+// [CHOSEN, not recovered] Project Reality's lagometer, every 64 ticks: packet loss each way over
+// the connection's statistics window, as a share of the packets actually sent and received.
+// Empty when not joined to a remote server.
+void updateLagometer()
+{
+    static unsigned int lastTick = 0;
+    const unsigned int intervalTicks = 64;
+    const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
+    if (tick - lastTick < intervalTicks)
+        return;
+    lastTick = tick;
+
+    IGameClient* const client = game
+        ? static_cast<IGameClient*>(static_cast<IBase*>(game->queryInterface(IID_IGameClient)))
+        : 0;
+    io::ConnectionStatus status;
+    if (!client || !client->getConnectionStatus(status))
+    {
+        hud::clearPacketLoss();
+        return;
+    }
+    const float sent = status.packetsSentPerSecond;
+    const float received = status.packetsReceivedPerSecond + status.packetsLostReceivePerSecond;
+    const float up = sent > 0.0f ? status.packetsLostSendPerSecond / sent : 0.0f;
+    const float down = received > 0.0f ? status.packetsLostReceivePerSecond / received : 0.0f;
+    hud::showPacketLoss(up, down);
+}
+
+// [CHOSEN, not recovered] Project Reality's bleed and pain HUD, once per input sample: the local
+// soldier's hit points against its armour template's criticalDamage. A different soldier starts afresh.
+void updateBleedHud()
+{
+    static world::IObject* lastSoldier = 0;
+    const unsigned int tick = static_cast<unsigned int>(WorldPref::getTickCount());
+
+    world::IPlayer* const local = world::playerManager->getLocalHumanPlayer();
+    world::IObject* const soldier = local ? local->getDefaultVehicle() : 0;
+    world::ArmorGLComp* const armor = soldier
+        ? static_cast<world::ArmorGLComp*>(static_cast<world::IArmorGLComp*>(
+              world::object_detail::LayoutAccess::armorComponent(soldier)))
+        : 0;
+    if (soldier != lastSoldier || !armor)
+    {
+        lastSoldier = soldier;
+        hud::resetBleedHud();
+        if (!armor)
+            return;
+    }
+    hud::updateBleedHud(armor->getHitPoints(),
+                        armor->getTemplateForSpawner()->getCriticalDamage(), tick);
+}
+
+// [CHOSEN, not recovered] The local player's vehicle position, or 0 on foot or without a player.
+world::IPlayerControlObject* localVehicleControlObject()
+{
+    world::IPlayer* const local = world::playerManager->getLocalHumanPlayer();
+    world::IObject* const vehicle = local ? local->getVehicle() : 0;
+    if (!vehicle || vehicle == local->getDefaultVehicle())
+        return 0;
+    return static_cast<world::IPlayerControlObject*>(
+        vehicle->queryInterface(world::IID_IPlayerControlObject));
+}
+
+world::GenericFireArm* fireArmOf(world::IObject* weapon)
+{
+    return weapon ? static_cast<world::GenericFireArm*>(static_cast<world::IWeaponObject*>(
+                        weapon->queryInterface(world::IID_IWeaponObject)))
+                  : 0;
+}
+
+// [CHOSEN, not recovered] Project Reality's coax: the vehicle's secondary weapon sets isCoax.
+bool localVehicleHasCoax()
+{
+    world::IPlayerControlObject* const pco = localVehicleControlObject();
+    world::IObject* const secondary = pco ? pco->getActiveWeapon(1) : 0;
+    return fireArmOf(secondary)
+        && static_cast<const world::GenericFireArmTemplate*>(secondary->getTemplate())->m_isCoax;
+}
+
+// [CHOSEN, not recovered] Project Reality's weapon HUD, once per input sample while in a vehicle:
+// each active weapon's damage (GenericFireArm::isDisabled) and delayToUse. On foot the colours stay as
+// they are.
+void updateWeaponHud()
+{
+    world::IPlayerControlObject* const pco = localVehicleControlObject();
+    if (!pco)
+        return;
+    for (int slot = 0; slot <= 1; ++slot)
+        if (world::GenericFireArm* const weapon = fireArmOf(pco->getActiveWeapon(slot)))
+            hud::showWeaponState(slot == 1, weapon->isDisabled(), weapon->getDelayToUseLeft());
+}
+
 bool s_menuMusicHold        = true;    // byte_96E340: activateMenu skips the menu-music start once
 bool s_cursorShown          = true;    // byte_96E3A3: mainLoop hides the cursor once, when a movie starts
 bool s_activateMenuOnFrame1 = true;    // byte_96E3A4: mainLoop's first-frame login + activateMenu
@@ -2117,7 +2241,9 @@ bool BF2Engine::filterGameInput(io::GameInput& input)
             hudManager->setMode(0, true);
             g_system->setSimulationRate(100);
             if (!menuLogic)
-                eventManager->postEvent(static_cast<EventCategory>(10), 11, 0, 2.0f);   // ActivateMainMenu in 2 s
+                // [CHOSEN, not recovered] Retail activates the menu after 2 s; PR's bindiff
+                // MenuLoadDelay (PRBF2.exe 0x40482E) opens it at once.
+                eventManager->postEvent(static_cast<EventCategory>(10), 11, 0, 0.0f);   // ActivateMainMenu
             return false;
         }
 #else
@@ -2184,6 +2310,10 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
         return;
     io::IInputManager* manager = static_cast<io::IInputManager*>(io::inputManager);
     manager->update(renderTicks, renderDt);                                     // vslot +0x1C
+#if !DEDICATED
+    hud::updateTimedHudVariables();                                             // [CHOSEN, not recovered]
+    updateLagometer();                                                          // [CHOSEN, not recovered]
+#endif
     if (renderTicks >= 1)
     {
         for (int n = manager->getNumEntries(); n > 0; --n)                      // vslot +0x48
@@ -2192,6 +2322,29 @@ void BF2Engine::updateInput(int renderTicks, float renderDt)
             io::PlayerInput sample;
             std::memcpy(&sample, manager->getNewPlayerInputSample(), sizeof(io::PlayerInput));   // vslot +0x34; [CHOSEN]
                                                                                 //   the 280-byte raw copy of the binary
+#if !DEDICATED
+            // [CHOSEN, not recovered] PR's client (rhooks proneOnlyReload.cpp) filters each new
+            // local sample with the server's proneOnlyReload rule, so prediction, the demo and the
+            // action sent to the server agree, and shows why for 0.5 s.
+            if (world::IPlayer* const local = world::playerManager->getLocalHumanPlayer())
+            {
+                switch (world::applyProneOnlyReload(local, sample))
+                {
+                case world::ProneOnlyReloadBlockedReload: hud::showHudVariableFor("ReloadBlocked", 0.5f); break;
+                case world::ProneOnlyReloadBlockedStand:  hud::showHudVariableFor("StandBlocked", 0.5f);  break;
+                case world::ProneOnlyReloadAllowed:       break;
+                }
+            }
+            // [CHOSEN, not recovered] PR's client (rhooks weaponInfoHandler.cpp) then applies the coax
+            // toggle and the fire block after a weapon or fire-rate switch.
+            hud::filterWeaponInput(sample, localVehicleHasCoax());
+            // [CHOSEN, not recovered] PR's client (rhooks playerHealthHudHandler.cpp,
+            // weaponInfoHandler.cpp) updates the bleed and weapon HUDs from the same input
+            // post-filter; the supply HUD follows them.
+            updateSupplyHud();
+            updateBleedHud();
+            updateWeaponHud();
+#endif
             demo->addPlayerInput(sample);                                       // > Demo::addPlayerInput
             if (game)
                 game->addPlayerInput(sample);                                   // IGame +0x68

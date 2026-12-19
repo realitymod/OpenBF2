@@ -920,6 +920,8 @@ BF2_CONSOLE_FIELD(cannotFireTimer,     float, activeFireArm(), m_cannotFireTimer
 BF2_CONSOLE_FIELD(crosshairFireTime,   float, activeFireArm(), m_crosshairFireTime,   kWeaponConsoleTag)
 // [CHOSEN, not recovered] Project Reality's flag; not a retail property.
 BF2_CONSOLE_FIELD(proneOnlyReload,     bool,  activeFireArm(), m_proneOnlyReload,     kWeaponConsoleTag)
+BF2_CONSOLE_FIELD(isCoax,              bool,  activeFireArm(), m_isCoax,              kWeaponConsoleTag)
+BF2_CONSOLE_FIELD(cannotBeDisabled,    bool,  activeFireArm(), m_cannotBeDisabled,    kWeaponConsoleTag)
 
 // [CHOSEN, not recovered] Project Reality's pr.setRecoilGraphSize <frames>: the recoilGraphFrameCount
 // of recoil templates created afterwards (PR's client init.con sets it; the server must match).

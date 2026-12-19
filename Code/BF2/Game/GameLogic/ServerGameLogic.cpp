@@ -47,6 +47,7 @@
 #include "../Objects/Game/ControlPoint.h"         // uFirstPreGame's cp->reset()
 #include "../Objects/Game/ObjectSpawner.h"        // uFirstPreGame's ObjectSpawner::reset()
 #include "../Objects/Game/SupplyDepot.h"          // uFirstPreGame's direct depot reset
+#include "../PrGameLogicEvents.h"                 // [CHOSEN, not recovered] PR event ids
 #include "../GameServer/ServerVoteManager.h"      // updateKickPlayers - update's tail
 #include "../GameServer/ServerSettings.h"         // uEndGame / uFirstEndGame: roundsPerMap, endDelay, endOfRoundDelay
 #include "../MapList.h"                           // loadNextLevel / calcNextMapIndex - mapList
@@ -626,7 +627,18 @@ void ServerGameLogic::uPlayingTicketSystem(float deltaTime)
 }
 
 
+void setPlayerSpawnBlock(Player* player, int category, int reason)
+{
+    player->setSpawnBlock(category, reason);
+    if (!player->markSpawnBlockReasonSent())
+        return;
+    int payload = player->getSpawnBlockReason();
+    game->sendGameEventIfConnected(static_cast<unsigned int>(player->getId()),
+        new PostRemoteEvent(ECGameLogic, GLPrSpawnBlock, player->getId(), &payload, 4, 0.0f));
+}
+
 // Revalidates dead players' spawn-group choices every tick and clears stale choices.
+
 // Runs due spawns every third call, after two initial skips. The cadence is a
 // function-local static shared by every ServerGameLogic instance.
 
@@ -672,6 +684,8 @@ void ServerGameLogic::uPlayingSpawning(float)                                   
         if (player->getIsAlive() && !player->getIsManDown())                         // +0x6C, +0x100
             continue;
         if (player->getSpawnAtTick() > static_cast<unsigned int>(WorldPref::getTickCount()))   // +0xEC
+            continue;
+        if (static_cast<Player*>(player)->isSpawnBlocked())                          // [CHOSEN, not recovered]
             continue;
 
         bool ready = !player->getIsAlive();
@@ -2143,6 +2157,13 @@ void ServerGameLogic::spawnPlayer(world::IPlayer* playerArg, std::pair<Vec3, Vec
     ScriptKillHold scriptKillHold(*this, player);
     game->enterVehicle(player, body, true);                               // IGame +0xA4
     player->setIsAlive(true);                                             // +0x68  alive AT last
+    // [CHOSEN, not recovered] A spawn the timer did not allow (a script or admin spawn) ends any
+    // Project Reality spawn block.
+    if (static_cast<Player*>(player)->isSpawnBlocked())
+    {
+        static_cast<Player*>(player)->clearSpawnBlocks();
+        setPlayerSpawnBlock(static_cast<Player*>(player), Player::SpawnBlockKit, 0);
+    }
 
     // and the kit at its feet
     const int kitKey2 = player->getKit() + (player->getTeam() << 8);
@@ -2630,7 +2651,8 @@ PyObject* sgl_sendGameLogicEvent(PyObject*, PyObject* args)
                      + py_arg<int>(args, 2, payload);
     if (failed)
         return 0;
-    if (eventId > 24)
+    // [CHOSEN, not recovered] Retail's bound is 24; Project Reality's events follow it.
+    if (eventId > GLPrLastEvent)
     {
         PyErr_SetString(PyExc_RuntimeError, "only one event ID byte allowed");
         return 0;

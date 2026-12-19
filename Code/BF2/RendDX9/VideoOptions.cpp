@@ -14,6 +14,8 @@
 #include "../Geom/XpLightManager.h"
 #include "../Geom/ParticleSystem/ParticleSystemManager.h"
 #include "../Geom/UndergrowthSystem.h"   // typed vegetation quality calls
+#include "../Geom/Terrain.h"             // terrain quality: low-quality switch
+#include "../Geom/QuadPatch.h"           //   and the culler's LOD distance
 #include "RendDX9Base.h"
 #include "../RendMisc/IRenderer.h"     // sub_1000F8D0's typed Renderer calls
 #include "../RendMisc/IRenderView.h"   //   (+0x10 setDisplayMode, +0x48 / +0x50 and the views' +0x40 / +0x10)
@@ -453,6 +455,22 @@ void videoOptionsApplySettings(VideoOptions* vo)
         static_cast< ::dice::hfe::geom::UndergrowthSystem*>(::dice::hfe::geom::g_UndergrowthSystem);
     void* const skyDome     = ::dice::hfe::geom::g_SkyDome;
     void* const roads       = ::dice::hfe::geom::g_RoadCompiledRenderer;
+
+    // The live terrain first: the culler's LOD distance (64 / 80 / 100) and the low-quality switch.
+    if (::dice::hfe::geom::Terrain* const terrain = ::dice::hfe::geom::terrain())
+    {
+        if (wanted0 == 1 || wanted0 == 2 || wanted0 == 3)
+        {
+            ::dice::hfe::geom::TerrainCuller* const culler = terrain->m_culler;
+            culler->setLodDistance(wanted0 == 1 ? 64 : wanted0 == 2 ? 80 : 100);
+            // [CHOSEN, not recovered] PR's launcher (PatchTerrainLods) forces the distance to 800,
+            // or 50000 at terrain quality 3. PR's levels store
+            // crack-fix index ranges only above the culler's leaf nodes, so with retail's distances
+            // the leaf nodes bordering a finer LOD draw nothing and leave rings of holes.
+            culler->forceLodDistance(wanted0 == 3 ? 50000 : 800);
+            terrain->setLowQuality(wanted0 == 1);
+        }
+    }
 
     if (wanted0 == 1)
     {
@@ -898,8 +916,19 @@ bool __fastcall videoOptions_setDynamicOption(
     }
     if (found < 0)
     {
-        ::renddx9abi::logf("VideoOptions::setDynamicOption: '%s' not present in list %d", needle, index);
-        return false;   // the shipped "Unknown DynamicOption value" result
+        // [CHOSEN, not recovered] Retail raises a fatal "Unknown DynamicOption value" here, and a
+        // selection left at -1 is later indexed unchecked by apply() and getDynamicOption(). A
+        // profile resolution the adapter does not list (often 800x600) hits this. PR's bindiff
+        // 800x600Fix (RendDX9 0x1000FAA0) selects the first entry instead; do the same.
+        if (list->first == list->last)
+        {
+            ::renddx9abi::logf("VideoOptions::setDynamicOption: '%s' not present in empty list %d",
+                               needle, index);
+            return false;
+        }
+        ::renddx9abi::logf("VideoOptions::setDynamicOption: '%s' not present in list %d, using '%s'",
+                           needle, index, reinterpret_cast<const ::vc71::string*>(list->first)->c_str());
+        found = 0;
     }
 
     int* selected = (index == 0) ? &vo->minusOneD8 : &vo->minusOneDC;

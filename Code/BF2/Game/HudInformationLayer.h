@@ -23,6 +23,10 @@ public:
     int release() override; // virtual destructor dispatch +0x94
     void* queryInterface(unsigned int) const override;
 
+    // [CHOSEN, not recovered] Direct read of the CommanderShow variable (+0x1E6) for the hot
+    // BF2HudManager::isCommanderShown path; PR's bindiff performance_changes reads the same byte.
+    bool getCommanderShow() const { return m_state.CommanderShow; }
+
     virtual int registerBool(const std::string&, bool*); // +0x10
     virtual bool* getBoolById(int);                      // +0x14
     virtual bool* getBoolByName(const std::string&);      // +0x18

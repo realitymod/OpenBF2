@@ -340,6 +340,10 @@ public:
     void  drawDetailPass();                                          // sub_100DF990  the ShaderVersion-1 detail/light pass [read - stops, see the body]
     void  drawMaskLights();                                          // sub_100DE5B0  the point-light pass over getVisibleLightsByMask(2313) - LightManager +0x18, the frame's visible lights
     void  reloadForLowQuality();                                     // sub_100DDF90  the Low_Terrain fallback reload
+    // Sets both low-quality bytes (+0x35F, +0x35E) and reloads when +0x35F changes. The
+    // terrain-quality arm of the video options apply passes true for quality 1. Read from PR's
+    // 1.50 RendDX9 at 0x100DF790.
+    void  setLowQuality(bool low);
     void  drawFinal();                                               // sub_100DB680  the +0xBC arm's diffuse passes
     void  drawSurrounding();                                         // sub_100E0F80  Shared_SurroundingTerrain over the ring
     void  drawWaterRa(float seaLevel);                               // sub_100DBF50  the ShaderVersion-1 Ra water over the gathered nodes
