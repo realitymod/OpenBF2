@@ -72,7 +72,11 @@ SoldierBasedRecoilComp::SoldierBasedRecoilComp(
     // Retail leaves m_recoilTicks untouched too, but getRecoil now reads every entry, so unfired
     // entries start at tick 0, which is always too old to count.
     for (int i = 0; i < 10; ++i)
+    {
         m_recoilTicks[i] = 0;
+        m_pitchSamples[i] = 0.0f;
+        m_yawSamples[i] = 0.0f;
+    }
 }
 
 SoldierBasedRecoilComp::~SoldierBasedRecoilComp()
@@ -136,68 +140,45 @@ void SoldierBasedRecoilComp::calcRecoil()
                 * getRecoilForceModifier();
 }
 
-#if !DEDICATED
-bool  SoldierBasedRecoilComp::s_liveInputSample = false;
-float SoldierBasedRecoilComp::s_pitchRecoilHistory[32];
-float SoldierBasedRecoilComp::s_yawRecoilHistory[32];
-#endif
-
 float SoldierBasedRecoilComp::getPitchRecoil()
 {
-    return getRecoil(m_pitchRecoil, false);
+    return getRecoil(m_pitchSamples);
 }
 
 float SoldierBasedRecoilComp::getYawRecoil()
 {
-    return getRecoil(m_yawRecoil, true);
+    return getRecoil(m_yawSamples);
 }
 
 // [CHOSEN, not recovered] Project Reality's cumulative recoil. Retail samples the graph for the
-// newest shot only and scales by the firearm's getDevMod (always 1.0). PR sums the graph over the
-// last 10 shots: pull-back (negative) frames from every shot, kick frames from the newest only. A
-// shot fired this tick does not count yet, so the first kick lands one tick later. The graph is
-// stored reversed, first frame last.
-// [RETIRE-WHEN: rhooks-recoil] Also computed by the PR client's rhooks (getRecoilHook.cpp), which
-// predicts with exactly this formula and without getDevMod. Keep it identical while old clients
-// connect.
-// The dedicated server follows PR's server (realitymemory), which returns early once the newest
-// shot is older than the graph. The client follows rhooks, which has no early return: during a
-// prediction replay the newest shot can lie after the replayed tick, and older shots still count.
-float SoldierBasedRecoilComp::getRecoil(float recoil, bool yaw)
+// newest shot only. PR sums the graph over the last 10 shots: the kick (negative) frames from every
+// shot, the return (positive) frames from the newest only, all scaled by the newest shot's random
+// sample. The graph is stored reversed, first frame last. As in retail, the firearm's getDevMod
+// (always 1.0) scales the result.
+// The newest shot is the newest one fired before this tick. Within a tick the soldier reads recoil
+// before the weapon fires, and a prediction replay leaves the ring alone, so it can still hold shots
+// after the replayed tick. Each shot keeps its own sample, so a replay sees what the live tick saw.
+float SoldierBasedRecoilComp::getRecoil(const float* samples)
 {
-    if (recoil == 0.0f)
-        return 0.0f;
-
-    const int newest = m_currentRecoilIndex;
+    int newest = m_currentRecoilIndex;
     if (newest < 0)
         return 0.0f;
 
+    const unsigned int now = static_cast<unsigned int>(WorldPref::getTickCount());
+    for (int searched = 1; m_recoilTicks[newest] >= now; ++searched)
+    {
+        if (searched == 10)
+            return 0.0f;
+        newest = (newest + 9) % 10;
+    }
+
     const std::vector<float>& graph = getRecoilVector();
     const unsigned int frames = static_cast<unsigned int>(graph.size());
-    const unsigned int now = static_cast<unsigned int>(WorldPref::getTickCount());
-#if DEDICATED
-    (void)yaw;
-    if (now - m_recoilTicks[newest] > frames)
-        return 0.0f;
-#else
-    // The ring of shot ticks is not rolled back for a replay, but the random sample must match
-    // what the live step used, so a first-person weapon replays its recorded sample.
-    GenericFireArm* const weapon = reinterpret_cast<GenericFireArm*>(m_initObject);
-    if (weapon && weapon->is1P())
-    {
-        float* const history = yaw ? s_yawRecoilHistory : s_pitchRecoilHistory;
-        float& sample = history[now % 32];
-        if (s_liveInputSample)
-            sample = recoil;
-        else
-            recoil = sample;
-    }
-#endif
-
     float sum = 0.0f;
     for (int i = 0; i < 10; ++i)
     {
-        // Unsigned on purpose: a shot this tick or older than the graph gives an index >= frames.
+        // Unsigned on purpose: a shot this tick or later, or older than the graph, gives an index
+        // >= frames.
         const unsigned int frame = frames - (now - m_recoilTicks[i]);
         if (frame >= frames)
             continue;
@@ -205,7 +186,7 @@ float SoldierBasedRecoilComp::getRecoil(float recoil, bool yaw)
         if (value < 0.0f || i == newest)
             sum += value;
     }
-    return recoil * sum;
+    return static_cast<GenericFireArm*>(m_initObject)->getDevMod() * (samples[newest] * sum);
 }
 
 // .  The ancestor walk starts at the weapon's parent (not the weapon),
@@ -228,6 +209,8 @@ void SoldierBasedRecoilComp::postFire(WeaponFireEvent&)
             m_currentRecoilIndex = 0;
         m_recoilTicks[m_currentRecoilIndex] =
             static_cast<unsigned int>(WorldPref::getTickCount());
+        m_pitchSamples[m_currentRecoilIndex] = m_pitchRecoil;
+        m_yawSamples[m_currentRecoilIndex] = m_yawRecoil;
     }
 }
 

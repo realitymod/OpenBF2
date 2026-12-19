@@ -17,7 +17,6 @@
 #include "../Item.h"                       // IItemObject faces - addItem / enableItem / setActiveWeapon
 #include "../GenericFireArmTemplate.h"     // isSelectable / the gas-mask + NVG device flags
 #include "../Weapons/GenericFireArm.h"     // primary-vtable firearm calls
-#include "../Weapons/RecoilComponents/SoldierBasedRecoilComp.h"   // setLiveInputSample
 #include "../IItemTemplate.h"              // addWeapon's default-weapon match
 #include "../../../Core/Debug.h"           // the four attested Soldier.cpp Debug lines
 #include "../../../Scene/Object/ObjectUtil.h"   // world::updateFlagsRecursive
@@ -3891,16 +3890,8 @@ void Soldier::handlePlayerInput(IPlayer* player, const io::PlayerInput& input,
         lookY *= mouseSpeedMod;
     }
 
-#if !DEDICATED
-    // [CHOSEN, not recovered] PR's client records the recoil sample only on live input, not on a
-    // prediction replay (flags & 4); see SoldierBasedRecoilComp::setLiveInputSample.
-    SoldierBasedRecoilComp::setLiveInputSample(!(flags & 4u));
-#endif
     const float yawDelta   = getYawRecoil()   + lookX;
     const float pitchDelta = getPitchRecoil() + lookY;
-#if !DEDICATED
-    SoldierBasedRecoilComp::setLiveInputSample(false);
-#endif
     m_pitchDeltaThisTick = pitchDelta;                                // +0x298
     m_yawDeltaThisTick = yawDelta;                                    // +0x294
     m_lookUpDownAngle += pitchDelta;
